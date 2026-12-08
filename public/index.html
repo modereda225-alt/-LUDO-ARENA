@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10121c"><title>LUDO ARENA</title>
+<style>
+:root{--bg:#0c0e16;--panel:#171a27;--gold:#f4c45e;--muted:#aab0c4;--red:#fa5265;--green:#43d69a;--blue:#55a7ff;--yellow:#f7ca52}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#303047 0,#10121c 42%,#090b11 100%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{max-width:960px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{font-weight:1000;letter-spacing:2px;color:var(--gold);font-size:clamp(22px,5vw,34px);text-shadow:0 2px 22px #e7ad4840}.tag{font-size:11px;color:#b8bfd1;border:1px solid #ffffff20;border-radius:30px;padding:6px 10px}
+.panel{background:linear-gradient(145deg,#1c2030,#141724);border:1px solid #ffffff17;border-radius:20px;padding:18px;box-shadow:0 16px 40px #0005}.hero{text-align:center;padding:28px 16px;margin-bottom:16px}.hero h1{margin:0 0 8px;font-size:clamp(25px,6vw,42px)}.hero p{color:var(--muted);margin:0 0 20px}.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.btn{border:0;border-radius:13px;padding:13px 18px;font-weight:800;font-size:15px;background:linear-gradient(135deg,#ffe08a,#d99b35);color:#211707;cursor:pointer}.btn.secondary{background:#292e41;color:#fff;border:1px solid #ffffff20}.btn:disabled{opacity:.4}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:14px}input{background:#0e111b;border:1px solid #ffffff25;border-radius:12px;padding:13px;color:#fff;font-size:16px;min-width:0;width:180px;text-align:center}.small{font-size:12px;color:var(--muted);line-height:1.7}.hidden{display:none!important}.game-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.status{color:var(--gold);font-weight:800}.board{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;aspect-ratio:1;background:#080a11;padding:7px;border-radius:18px;border:1px solid #ffffff20;max-width:610px;margin:0 auto;box-shadow:0 18px 45px #0008}.cell{position:relative;border-radius:5px;background:#242a3b;min-width:0;display:flex;align-items:center;justify-content:center}.cell.track{background:#e9e5d9}.cell.center{background:conic-gradient(var(--green) 0 25%,var(--yellow) 0 50%,var(--blue) 0 75%,var(--red) 0)}.base{border-radius:9px;margin:2px}.base.red{background:#722d42}.base.green{background:#1d684e}.base.blue{background:#214f82}.base.yellow{background:#826522}.home-dot{width:66%;height:66%;border-radius:50%;background:#ffffff22;border:2px solid #ffffff70}.token{width:72%;height:72%;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 5px #0008;cursor:pointer;position:absolute;z-index:2}.token.red{background:var(--red)}.token.green{background:var(--green)}.token.blue{background:var(--blue)}.token.yellow{background:var(--yellow)}.token:disabled{cursor:default;opacity:.75}.controls{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:16px 0}.dice{font-size:34px;width:66px;height:66px;border-radius:17px;background:#f6f1e5;color:#1b1b24;display:grid;place-items:center;font-weight:1000;box-shadow:0 5px 0 #b4a98f}.players{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.player{padding:10px;border-radius:12px;background:#ffffff0b;border:1px solid #ffffff14;text-align:center;font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:5px}.notice{text-align:center;color:var(--muted);font-size:12px;margin-top:12px}@media(max-width:520px){.wrap{padding:12px}.panel{padding:13px}.players{grid-template-columns:repeat(2,1fr)}.board{gap:2px;padding:5px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand">♛ LUDO ARENA</div><div class="tag">BETA • ONLINE ROOMS</div></header>
+<section id="lobby">
+<div class="panel hero"><h1>ساحة التحدي بدأت! 🎲</h1><p>العب لودو مع أصحابك أو جرّب اللعبة على نفس الجهاز.</p>
+<div class="actions"><button class="btn" id="localBtn">ابدأ لعب محلي</button><button class="btn secondary" id="createBtn">إنشاء غرفة أونلاين</button></div>
+<div class="row"><input id="playerName" maxlength="20" placeholder="اسم اللاعب" value="لاعب"><input id="roomCode" maxlength="6" placeholder="كود الغرفة"><button class="btn secondary" id="joinBtn">دخول غرفة</button></div>
+<div id="connection" class="small">جاري الاتصال بالسيرفر…</div><div id="roomInfo" class="small"></div>
+</div>
+<div class="panel"><b>عن النسخة التجريبية</b><p class="small">اللعب المحلي يعمل على الجهاز. إنشاء الغرف ومزامنة حالة الغرفة تجريبية؛ لا تستخدم عملات أو مدفوعات حقيقية. نظام الحسابات والصوت والبطولات ما زال قيد التطوير.</p></div>
+</section>
+<section id="game" class="hidden">
+<div class="game-head"><button class="btn secondary" id="backBtn">رجوع</button><div class="status" id="turnLabel">دور الأحمر</div><div class="tag" id="modeLabel">محلي</div></div>
+<div class="board" id="board"></div>
+<div class="controls"><div class="dice" id="dice">⚀</div><button class="btn" id="rollBtn">ارمِ النرد</button><button class="btn secondary" id="newBtn">لعبة جديدة</button></div>
+<div class="players" id="players"></div><div class="notice" id="gameMessage">ارمِ النرد لبدء اللعب. تحتاج 6 لإخراج القطعة.</div>
+</section></main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $=id=>document.getElementById(id);let socket=null,roomId=null,online=false,state=null,lastRoll=0;
+const colors=["red","green","yellow","blue"],names={red:"الأحمر",green:"الأخضر",yellow:"الأصفر",blue:"الأزرق"},diceFaces=["⚀","⚁","⚂","⚃","⚄","⚅"];
+const path=[[0,4],[0,5],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,4],[2,4],[3,4],[4,4],[5,4]];
+const starts={red:0,green:10,yellow:20,blue:30};
+function fresh(){return {turn:0,roll:null,players:colors.map(c=>({color:c,steps:[-1,-1,-1,-1]})),winner:null}}
+function setupSocket(){if(!window.io){$("connection").textContent="السيرفر غير متصل؛ اللعب المحلي متاح.";return}socket=io();socket.on("connect",()=>$("connection").textContent="متصل بالسيرفر ✓");socket.on("disconnect",()=>$("connection").textContent="انقطع الاتصال بالسيرفر");socket.on("room:update",r=>{$("roomInfo").textContent="الغرفة "+r.id+" • اللاعبون: "+r.players.length+"/4";});socket.on("game:state",s=>{if(online&&s){state=s;render()} });}
+function start(local){online=!local;state=fresh();lastRoll=0;$("lobby").classList.add("hidden");$("game").classList.remove("hidden");$("modeLabel").textContent=local?"لعب محلي":"غرفة أونلاين";render();if(online)sync();}
+function sync(){if(online&&socket&&roomId)socket.emit("game:state", {roomId,state});}
+function render(){if(!state)return;const board=$("board");board.innerHTML="";let cells={};path.forEach((p,i)=>cells[p.join(",")]=i);
+for(let r=0;r<11;r++)for(let c=0;c<11;c++){let el=document.createElement("div");el.className="cell";let key=r+","+c;let idx=cells[key];if(idx!==undefined){el.classList.add("track");let occ=[];state.players.forEach((pl,pi)=>pl.steps.forEach((s,ti)=>{if(s>=0&&s<40&&(starts[pl.color]+s)%40===idx)occ.push([pl.color,pi,ti])}));occ.forEach(([color,pi,ti])=>{let b=document.createElement("button");b.className="token "+color;b.title=names[color];b.disabled=pi!==state.turn||state.roll===null||state.players[pi].steps[ti]>=40;b.onclick=()=>move(pi,ti);el.appendChild(b)});} 
+let base=(r<4&&c<4)?"red":(r<4&&c>6)?"green":(r>6&&c>6)?"yellow":(r>6&&c<4)?"blue":null;
+if(base){el.className="cell base "+base;if((r%3===1)&&(c%3===1))el.innerHTML='<div class="home-dot"></div>'}
+if(r>=4&&r<=6&&c>=4&&c<=6){el.className="cell";if(r===5&&c===5)el.classList.add("center")}
+board.appendChild(el)}
+$("turnLabel").textContent=state.winner?"الفائز: "+names[state.winner]:"دور "+names[colors[state.turn]]; $("dice").textContent=lastRoll?diceFaces[lastRoll-1]:"⚀";$("rollBtn").disabled=state.roll!==null||!!state.winner;$("gameMessage").textContent=state.winner?"مبروك!":state.roll?"اختار قطعة تتحرك "+state.roll+" خطوات":"ارمِ النرد. تحتاج 6 لإخراج قطعة."; $("players").innerHTML=colors.map((c,i)=>'<div class="player"><span class="dot" style="background:var(--'+c+')"></span>'+names[c]+'<br>'+state.players[i].steps.filter(x=>x===40).length+'/4 وصلت</div>').join("");}
+function roll(){if(state.roll!==null||state.winner)return;let n=Math.floor(Math.random()*6)+1;lastRoll=n;state.roll=n;if(n!==6&&state.players[state.turn].steps.every(s=>s<0||s===40)){state.roll=null;state.turn=(state.turn+1)%4;$("gameMessage").textContent="لا توجد قطعة تتحرك؛ الدور التالي";}render();sync();}
+function move(pi,ti){if(pi!==state.turn||state.roll===null)return;let s=state.players[pi].steps[ti],n=state.roll;if(s<0){if(n!==6)return;state.players[pi].steps[ti]=0}else{let next=s+n;if(next>40)return;state.players[pi].steps[ti]=next}
+if(state.players[pi].steps.every(x=>x===40))state.winner=colors[pi];state.roll=null;if(!state.winner&&n!==6)state.turn=(state.turn+1)%4;render();sync();}
+$("localBtn").onclick=()=>start(true);$("rollBtn").onclick=roll;$("newBtn").onclick=()=>{state=fresh();lastRoll=0;render();sync()};$("backBtn").onclick=()=>{$("game").classList.add("hidden");$("lobby").classList.remove("hidden")};
+$("createBtn").onclick=()=>{if(!socket||!socket.connected)return alert("السيرفر غير متصل حاليًا. جرّب اللعب المحلي.");socket.emit("room:create",{name:$("playerName").value},res=>{if(!res.ok)return alert("تعذر إنشاء الغرفة");roomId=res.room.id;$("roomCode").value=roomId;$("roomInfo").textContent="كود غرفتك: "+roomId+" • شاركه مع أصحابك";start(false)})};
+$("joinBtn").onclick=()=>{if(!socket||!socket.connected)return alert("السيرفر غير متصل حاليًا.");socket.emit("room:join",{roomId:$("roomCode").value,name:$("playerName").value},res=>{if(!res.ok)return alert(res.error==="ROOM_FULL"?"الغرفة مكتملة":"الغرفة غير موجودة");roomId=res.room.id;start(false)})};
+setupSocket();
+</script></body></html>
