@@ -1,4 +1,5 @@
 const express = require("express");
+const path = require("path");
 const http = require("http");
 const cors = require("cors");
 const { Server } = require("socket.io");
@@ -6,6 +7,7 @@ const { Server } = require("socket.io");
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || "*" }));
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
 const httpServer = http.createServer(app);
 const io = new Server(httpServer, { cors: { origin: process.env.CLIENT_ORIGIN || "*", methods: ["GET", "POST"] } });
 const rooms = new Map();
@@ -21,7 +23,7 @@ function publicRoom(room) {
 io.on("connection", socket => {
   socket.on("room:create", ({ name } = {}, reply = () => {}) => {
     const id = Math.random().toString(36).slice(2, 8).toUpperCase();
-    const room = { id, status: "waiting", players: [{ id: socket.id, name: String(name || "Player").slice(0, 20), seat: 0 }] };
+    const room = { id, status: "waiting", gameState: null, players: [{ id: socket.id, name: String(name || "Player").slice(0, 20), seat: 0 }] };
     rooms.set(id, room);
     socket.join(id);
     reply({ ok: true, room: publicRoom(room) });
@@ -36,7 +38,15 @@ io.on("connection", socket => {
     if (room.players.length === MAX_PLAYERS) room.status = "ready";
     socket.join(id);
     io.to(id).emit("room:update", publicRoom(room));
+    if (room.gameState) socket.emit("game:state", room.gameState);
     reply({ ok: true, room: publicRoom(room) });
+  });
+  socket.on("game:state", ({ roomId, state } = {}) => {
+    const id = String(roomId || "").toUpperCase();
+    const room = rooms.get(id);
+    if (!room || !room.players.some(p => p.id === socket.id) || !state || !Array.isArray(state.players)) return;
+    room.gameState = state;
+    socket.to(id).emit("game:state", state);
   });
   socket.on("disconnect", () => {
     for (const [id, room] of rooms) {
