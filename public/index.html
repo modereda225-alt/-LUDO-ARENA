@@ -30,7 +30,7 @@
 <script>
 const $=id=>document.getElementById(id);let socket=null,roomId=null,online=false,state=null,lastRoll=0;
 const colors=["red","green","yellow","blue"],names={red:"الأحمر",green:"الأخضر",yellow:"الأصفر",blue:"الأزرق"},diceFaces=["⚀","⚁","⚂","⚃","⚄","⚅"];
-const path=[[0,4],[0,5],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,4],[2,4],[3,4],[4,4],[5,4]];
+const path=[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[0,8],[0,9],[0,10],[1,10],[2,10],[3,10],[4,10],[5,10],[6,10],[7,10],[8,10],[9,10],[10,10],[10,9],[10,8],[10,7],[10,6],[10,5],[10,4],[10,3],[10,2],[10,1],[10,0],[9,0],[8,0],[7,0],[6,0],[5,0],[4,0],[3,0],[2,0],[1,0]];
 const starts={red:0,green:10,yellow:20,blue:30};
 function fresh(){return {turn:0,roll:null,players:colors.map(c=>({color:c,steps:[-1,-1,-1,-1]})),winner:null}}
 function setupSocket(){if(!window.io){$("connection").textContent="السيرفر غير متصل؛ اللعب المحلي متاح.";return}socket=io();socket.on("connect",()=>$("connection").textContent="متصل بالسيرفر ✓");socket.on("disconnect",()=>$("connection").textContent="انقطع الاتصال بالسيرفر");socket.on("room:update",r=>{$("roomInfo").textContent="الغرفة "+r.id+" • اللاعبون: "+r.players.length+"/4";});socket.on("game:state",s=>{if(online&&s){state=s;render()} });}
@@ -39,7 +39,7 @@ function sync(){if(online&&socket&&roomId)socket.emit("game:state", {roomId,stat
 function render(){if(!state)return;const board=$("board");board.innerHTML="";let cells={};path.forEach((p,i)=>cells[p.join(",")]=i);
 for(let r=0;r<11;r++)for(let c=0;c<11;c++){let el=document.createElement("div");el.className="cell";let key=r+","+c;let idx=cells[key];if(idx!==undefined){el.classList.add("track");let occ=[];state.players.forEach((pl,pi)=>pl.steps.forEach((s,ti)=>{if(s>=0&&s<40&&(starts[pl.color]+s)%40===idx)occ.push([pl.color,pi,ti])}));occ.forEach(([color,pi,ti])=>{let b=document.createElement("button");b.className="token "+color;b.title=names[color];b.disabled=pi!==state.turn||state.roll===null||state.players[pi].steps[ti]>=40;b.onclick=()=>move(pi,ti);el.appendChild(b)});} 
 let base=(r<4&&c<4)?"red":(r<4&&c>6)?"green":(r>6&&c>6)?"yellow":(r>6&&c<4)?"blue":null;
-if(base){el.className="cell base "+base;if((r%3===1)&&(c%3===1))el.innerHTML='<div class="home-dot"></div>'}
+if(base&&idx===undefined){el.className="cell base "+base;if((r%3===1)&&(c%3===1))el.innerHTML='<div class="home-dot"></div>'}
 if(r>=4&&r<=6&&c>=4&&c<=6){el.className="cell";if(r===5&&c===5)el.classList.add("center")}
 board.appendChild(el)}
 $("turnLabel").textContent=state.winner?"الفائز: "+names[state.winner]:"دور "+names[colors[state.turn]]; $("dice").textContent=lastRoll?diceFaces[lastRoll-1]:"⚀";$("rollBtn").disabled=state.roll!==null||!!state.winner;$("gameMessage").textContent=state.winner?"مبروك!":state.roll?"اختار قطعة تتحرك "+state.roll+" خطوات":"ارمِ النرد. تحتاج 6 لإخراج قطعة."; $("players").innerHTML=colors.map((c,i)=>'<div class="player"><span class="dot" style="background:var(--'+c+')"></span>'+names[c]+'<br>'+state.players[i].steps.filter(x=>x===40).length+'/4 وصلت</div>').join("");}
