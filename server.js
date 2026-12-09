@@ -1,5 +1,6 @@
 const express = require("express");
 const path = require("path");
+const fs = require("node:fs");
 const http = require("http");
 const cors = require("cors");
 const { Server } = require("socket.io");
@@ -17,7 +18,35 @@ const ratings = new Map();
 const STARTS = [0, 13, 26, 39];
 const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 const MAX_PLAYERS = 4;
+const RECONNECT_GRACE_MS = 60_000;
+const ratingFile = process.env.RATING_STORE_PATH || path.join(__dirname, "data", "ratings.json");
 
+function loadRatings() {
+  try {
+    const stored = JSON.parse(fs.readFileSync(ratingFile, "utf8"));
+    for (const [id, value] of Object.entries(stored)) {
+      if (value && Number.isFinite(value.rating)) ratings.set(id, {
+        rating: Math.max(100, Math.round(value.rating)),
+        wins: Math.max(0, Number(value.wins) || 0),
+        losses: Math.max(0, Number(value.losses) || 0),
+        played: Math.max(0, Number(value.played) || 0),
+        name: cleanName(value.name)
+      });
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") console.error("Could not load ratings:", error.message);
+  }
+}
+function saveRatings() {
+  try {
+    fs.mkdirSync(path.dirname(ratingFile), { recursive: true });
+    const temp = ratingFile + ".tmp";
+    fs.writeFileSync(temp, JSON.stringify(Object.fromEntries(ratings), null, 2), "utf8");
+    fs.renameSync(temp, ratingFile);
+  } catch (error) {
+    console.error("Could not persist ratings:", error.message);
+  }
+}
 function cleanName(value) {
   const name = String(value || "لاعب").replace(/[<>]/g, "").trim().slice(0, 18);
   return name || "لاعب";
@@ -39,23 +68,34 @@ function legalPieces(room, seat, die) {
     step !== 56 && (step === -1 ? die === 6 : step + die <= 56) ? piece : -1
   ).filter(piece => piece >= 0);
 }
-function snapshot(room) {
+function snapshot(room, mySeat) {
   return {
-    id: room.id,
-    status: room.status,
+    id: room.id, status: room.status,
     players: room.players.map(p => ({ name: p.name, seat: p.seat, rating: ratingFor(p.userId).rating, connected: p.connected })),
-    turn: room.state.turn,
-    die: room.state.die,
+    turn: room.state.turn, die: room.state.die,
     pieces: room.state.pieces.map(row => row.slice()),
     legal: room.state.die === null ? [] : legalPieces(room, room.state.turn, room.state.die),
-    winner: room.state.winner
+    winner: room.state.winner,
+    ...(Number.isInteger(mySeat) ? { mySeat } : {})
   };
 }
-function emitState(room) {
-  io.to(room.id).emit("game:state", snapshot(room));
+function emitState(room) { io.to(room.id).emit("game:state", snapshot(room)); }
+function abandonRoom(room, disconnectedPlayer) {
+  if (room.status !== "playing" || disconnectedPlayer.connected) return;
+  room.status = "abandoned";
+  room.players.forEach(p => {
+    if (p.reconnectTimer) clearTimeout(p.reconnectTimer);
+    const activeSocket = io.sockets.sockets.get(p.id);
+    if (activeSocket) activeSocket.data.roomId = null;
+  });
+  io.to(room.id).emit("match:abandoned", {
+    name: disconnectedPlayer.name,
+    message: "انتهت مهلة إعادة الاتصال بعد انقطاع أحد اللاعبين. لم تُحتسب نتيجة التصنيف."
+  });
+  emitState(room);
 }
 function finishMatch(room, winnerSeat) {
-  if (room.status === "finished") return;
+  if (room.status !== "playing") return;
   room.status = "finished";
   room.state.winner = winnerSeat;
   room.players.forEach((p, i) => {
@@ -64,31 +104,39 @@ function finishMatch(room, winnerSeat) {
     if (i === winnerSeat) { r.wins += 1; r.rating += 24; }
     else { r.losses += 1; r.rating = Math.max(100, r.rating - 8); }
   });
+  saveRatings();
   const result = {
     winner: room.players[winnerSeat].name,
     players: room.players.map(p => ({ name: p.name, rating: ratingFor(p.userId).rating, wins: ratingFor(p.userId).wins, losses: ratingFor(p.userId).losses }))
   };
-  room.players.forEach(p => { const activeSocket = io.sockets.sockets.get(p.id); if (activeSocket) activeSocket.data.roomId = null; });
+  room.players.forEach(p => {
+    if (p.reconnectTimer) clearTimeout(p.reconnectTimer);
+    const activeSocket = io.sockets.sockets.get(p.id);
+    if (activeSocket) activeSocket.data.roomId = null;
+  });
   io.to(room.id).emit("match:finished", result);
   emitState(room);
 }
 function startMatches() {
+  for (let i = queue.length - 1; i >= 0; i--) {
+    if (!queue[i].socket.connected) queue.splice(i, 1);
+  }
   while (queue.length >= MAX_PLAYERS) {
-    const group = queue.splice(0, MAX_PLAYERS).filter(entry => entry.socket.connected);
-    if (group.length !== MAX_PLAYERS) { group.forEach(e => queue.push(e)); continue; }
+    const group = queue.splice(0, MAX_PLAYERS);
     const id = Math.random().toString(36).slice(2, 8).toUpperCase();
     const players = group.map((entry, seat) => {
       const r = ratingFor(entry.userId);
       r.name = entry.name;
-      return { id: entry.socket.id, userId: entry.userId, name: entry.name, seat, connected: true };
+      return { id: entry.socket.id, userId: entry.userId, name: entry.name, seat, connected: true, reconnectTimer: null };
     });
     const room = { id, status: "playing", players, state: { turn: 0, die: null, pieces: Array.from({ length: 4 }, () => [-1, -1, -1, -1]), winner: null } };
     rooms.set(id, room);
     players.forEach(p => {
-      const s = group[p.seat].socket;
+      const s = io.sockets.sockets.get(p.id);
+      if (!s) return;
       s.data.roomId = id;
       s.join(id);
-      s.emit("ranked:matched", { ...snapshot(room), mySeat: p.seat });
+      s.emit("ranked:matched", snapshot(room, p.seat));
     });
     emitState(room);
   }
@@ -98,19 +146,39 @@ function findRoom(socket) {
   return id ? rooms.get(id) : null;
 }
 
+loadRatings();
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 app.get("/health", (_req, res) => res.json({ ok: true, rooms: rooms.size, queued: queue.length }));
 app.get("/api/leaderboard", (_req, res) => {
   const top = [...ratings.entries()].map(([userId, r]) => ({ userId, name: r.name, rating: r.rating, wins: r.wins, losses: r.losses, played: r.played }))
     .sort((a, b) => b.rating - a.rating || b.wins - a.wins).slice(0, 20);
-  res.json({ leaderboard: top, persistence: "memory" });
+  res.json({ leaderboard: top, persistence: "file" });
 });
 
 io.on("connection", socket => {
-  socket.on("ranked:queue", ({ name, userId } = {}, reply = () => {}) => {
+  const userId = String(socket.handshake.auth?.userId || "").slice(0, 80);
+  if (userId) {
+    for (const room of rooms.values()) {
+      if (room.status !== "playing") continue;
+      const player = room.players.find(p => p.userId === userId && !p.connected);
+      if (!player) continue;
+      if (player.reconnectTimer) clearTimeout(player.reconnectTimer);
+      player.reconnectTimer = null;
+      player.id = socket.id;
+      player.connected = true;
+      socket.data.roomId = room.id;
+      socket.join(room.id);
+      socket.emit("ranked:matched", snapshot(room, player.seat));
+      io.to(room.id).emit("game:state", snapshot(room));
+      socket.emit("match:reconnected", { message: "تمت إعادة اتصالك بالمباراة." });
+      break;
+    }
+  }
+
+  socket.on("ranked:queue", ({ name, userId: requestedId } = {}, reply = () => {}) => {
     if (socket.data.roomId) return reply({ ok: false, error: "ALREADY_IN_MATCH" });
     if (queue.some(e => e.socket.id === socket.id)) return reply({ ok: true, queued: true });
-    const safeId = String(userId || socket.handshake.auth?.userId || socket.id).slice(0, 80);
+    const safeId = String(requestedId || userId || socket.id).slice(0, 80);
     const safeName = cleanName(name);
     ratingFor(safeId).name = safeName;
     queue.push({ socket, userId: safeId, name: safeName });
@@ -182,11 +250,12 @@ io.on("connection", socket => {
     const room = findRoom(socket);
     if (room && room.status === "playing") {
       const player = room.players.find(p => p.id === socket.id);
-      if (player) player.connected = false;
-      room.status = "abandoned";
-      room.players.forEach(p => { const activeSocket = io.sockets.sockets.get(p.id); if (activeSocket) activeSocket.data.roomId = null; });
-      io.to(room.id).emit("match:abandoned", { name: player?.name || "لاعب", message: "انقطع اتصال أحد اللاعبين. لم تُحتسب نتيجة التصنيف." });
-      emitState(room);
+      if (player) {
+        player.connected = false;
+        player.reconnectTimer = setTimeout(() => abandonRoom(room, player), RECONNECT_GRACE_MS);
+        io.to(room.id).emit("game:state", snapshot(room));
+        io.to(room.id).emit("player:disconnected", { name: player.name, graceSeconds: RECONNECT_GRACE_MS / 1000 });
+      }
     }
     io.emit("ranked:queue-count", { count: queue.length });
   });
