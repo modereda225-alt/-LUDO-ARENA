@@ -200,7 +200,7 @@ app.get("/api/football/status", (_req, res) => res.json({
 }));
 app.get("/api/football/fixtures", async (req, res) => {
   const date = String(req.query.date || new Date().toISOString().slice(0, 10));
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return res.status(400).json({ error: "INVALID_DATE" });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "INVALID_DATE" });
   try {
     const data = await footballApi("fixtures", { date, timezone: "Africa/Cairo", league: req.query.league, season: req.query.season });
     const fixtures = (data.response || []).map(item => ({
