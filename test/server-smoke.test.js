@@ -6,6 +6,7 @@ const { io } = require("socket.io-client");
 const path = require("node:path");
 const fs = require("node:fs");
 const os = require("node:os");
+const vm = require("node:vm");
 
 test("ranked lobby starts a four-player match and restores a disconnected player", async () => {
   const port = 31987;
@@ -101,4 +102,11 @@ test("ranked lobby starts a four-player match and restores a disconnected player
     await new Promise(resolve => setTimeout(resolve, 250));
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
+});
+
+test("online page inline scripts pass JavaScript syntax validation", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "public", "online.html"), "utf8");
+  const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+  assert.ok(scripts.length >= 2, "Expected the online page to contain its application scripts");
+  for (const source of scripts) new vm.Script(source, { filename: "public/online.html:inline-script" });
 });
