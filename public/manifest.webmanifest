@@ -1,18 +1,6 @@
 {
-  "id": "./",
-  "name": "LUDO ARENA",
-  "short_name": "LUDO ARENA",
-  "description": "لعبة لودو لأربعة لاعبين مع وضع محلي وتصنيف أونلاين قيد التجهيز",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#10151b",
-  "theme_color": "#10151b",
-  "prefer_related_applications": false,
-  "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
-  ]
+  "id":"./","name":"FOOTBALL TEAM","short_name":"FOOTBALL","description":"تابع مباريات ونتائج كرة القدم من مصدر بيانات موثوق",
+  "lang":"ar","dir":"rtl","start_url":"./","scope":"./","display":"standalone","orientation":"portrait",
+  "background_color":"#080d12","theme_color":"#080d12","prefer_related_applications":false,
+  "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

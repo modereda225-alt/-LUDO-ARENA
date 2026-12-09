@@ -1,17 +1,11 @@
 {
-  "name": "ludo-arena-server",
+  "name": "football-team",
   "version": "1.0.0",
   "private": true,
-  "description": "Real-time multiplayer backend starter for LUDO ARENA",
+  "description": "FOOTBALL TEAM - Arabic football scores and match center",
   "main": "server.js",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "node --test"
-  },
-  "engines": {
-    "node": ">=20"
-  },
+  "scripts": { "start": "node server.js", "dev": "node --watch server.js", "test": "node --test" },
+  "engines": { "node": ">=20" },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.21.2",
@@ -20,8 +14,5 @@
     "@capacitor/android": "^7.0.0",
     "pg": "^8.13.1"
   },
-  "devDependencies": {
-    "@capacitor/cli": "^7.0.0",
-    "socket.io-client": "^4.8.1"
-  }
+  "devDependencies": { "@capacitor/cli": "^7.0.0", "socket.io-client": "^4.8.1" }
 }

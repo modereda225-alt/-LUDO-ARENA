@@ -163,7 +163,68 @@ function userHasActiveRoom(userId) {
 }
 
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
-app.get("/health", (_req, res) => res.json({ ok: databaseReady, rooms: rooms.size, queued: queue.length, persistence: pool ? "postgres" : "file" }));
+app.get("/health", (_req, res) => res.json({ ok: databaseReady, app: "FOOTBALL TEAM", rooms: rooms.size, queued: queue.length, persistence: pool ? "postgres" : "file", footballDataConfigured: Boolean(process.env.API_FOOTBALL_KEY) }));
+
+const footballCache = new Map();
+async function footballApi(endpoint, params = {}) {
+  const key = process.env.API_FOOTBALL_KEY;
+  if (!key) {
+    const error = new Error("FOOTBALL_DATA_NOT_CONFIGURED");
+    error.status = 503;
+    throw error;
+  }
+  const url = new URL("https://v3.football.api-sports.io/" + endpoint);
+  for (const [name, value] of Object.entries(params)) if (value !== undefined && value !== null && value !== "") url.searchParams.set(name, String(value));
+  const cacheKey = url.toString();
+  const cached = footballCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) return cached.data;
+  const response = await fetch(url, { headers: { "x-apisports-key": key } });
+  if (!response.ok) {
+    const error = new Error("FOOTBALL_PROVIDER_ERROR");
+    error.status = response.status === 429 ? 429 : 502;
+    throw error;
+  }
+  const data = await response.json();
+  if (data.errors && Object.keys(data.errors).length) {
+    const error = new Error("FOOTBALL_PROVIDER_REJECTED_REQUEST");
+    error.status = 502;
+    throw error;
+  }
+  footballCache.set(cacheKey, { data, expires: Date.now() + 30000 });
+  return data;
+}
+app.get("/api/football/status", (_req, res) => res.json({
+  configured: Boolean(process.env.API_FOOTBALL_KEY),
+  provider: "API-Football",
+  message: process.env.API_FOOTBALL_KEY ? "مصدر البيانات مضبوط" : "يلزم إضافة مفتاح API_FOOTBALL_KEY على الخادم"
+}));
+app.get("/api/football/fixtures", async (req, res) => {
+  const date = String(req.query.date || new Date().toISOString().slice(0, 10));
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return res.status(400).json({ error: "INVALID_DATE" });
+  try {
+    const data = await footballApi("fixtures", { date, timezone: "Africa/Cairo", league: req.query.league, season: req.query.season });
+    const fixtures = (data.response || []).map(item => ({
+      id: item.fixture.id, date: item.fixture.date, timestamp: item.fixture.timestamp,
+      status: { short: item.fixture.status.short, long: item.fixture.status.long, elapsed: item.fixture.status.elapsed },
+      league: { id: item.league.id, name: item.league.name, country: item.league.country, logo: item.league.logo },
+      home: { id: item.teams.home.id, name: item.teams.home.name, logo: item.teams.home.logo, winner: item.teams.home.winner },
+      away: { id: item.teams.away.id, name: item.teams.away.name, logo: item.teams.away.logo, winner: item.teams.away.winner },
+      goals: { home: item.goals.home, away: item.goals.away }
+    }));
+    res.set("Cache-Control", "public, max-age=20");
+    res.json({ date, results: fixtures, count: fixtures.length, provider: "API-Football" });
+  } catch (error) {
+    res.status(error.status || 502).json({ error: error.message, configured: Boolean(process.env.API_FOOTBALL_KEY) });
+  }
+});
+app.get("/api/football/leagues", async (req, res) => {
+  try {
+    const data = await footballApi("leagues", { season: req.query.season || new Date().getFullYear() });
+    res.json({ results: (data.response || []).map(item => ({ id: item.league.id, name: item.league.name, type: item.league.type, logo: item.league.logo, country: item.country.name, flag: item.country.flag })) });
+  } catch (error) {
+    res.status(error.status || 502).json({ error: error.message, configured: Boolean(process.env.API_FOOTBALL_KEY) });
+  }
+});
 app.get("/api/leaderboard", async (_req, res) => {
   try {
     if (pool) {
