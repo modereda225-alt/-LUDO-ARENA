@@ -87,7 +87,7 @@ function startMatches() {
       const s = group[p.seat].socket;
       s.data.roomId = id;
       s.join(id);
-      s.emit("ranked:matched", snapshot(room));
+      s.emit("ranked:matched", { ...snapshot(room), mySeat: p.seat });
     });
     emitState(room);
   }
