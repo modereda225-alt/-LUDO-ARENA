@@ -156,6 +156,11 @@ function findRoom(socket) {
   const id = socket.data.roomId;
   return id ? rooms.get(id) : null;
 }
+function userHasActiveRoom(userId) {
+  return [...rooms.values()].some(room =>
+    (room.status === "playing" || room.status === "waiting") && room.players.some(player => player.userId === userId)
+  );
+}
 
 loadRatings();
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
@@ -196,6 +201,7 @@ io.on("connection", socket => {
     let id;
     do { id = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(id));
     const safeId = String(userId || socket.id).slice(0, 80);
+    if (userHasActiveRoom(safeId)) return reply({ ok: false, error: "ALREADY_IN_MATCH" });
     const safeName = cleanName(name);
     ratingFor(safeId).name = safeName;
     const room = {
@@ -215,6 +221,7 @@ io.on("connection", socket => {
     const room = rooms.get(id);
     if (!room || !room.private || room.status !== "waiting") return reply({ ok: false, error: "ROOM_NOT_AVAILABLE" });
     const safeId = String(userId || socket.id).slice(0, 80);
+    if (userHasActiveRoom(safeId)) return reply({ ok: false, error: "ALREADY_IN_MATCH" });
     if (room.players.some(p => p.userId === safeId)) return reply({ ok: false, error: "ALREADY_JOINED" });
     if (room.players.length >= MAX_PLAYERS) return reply({ ok: false, error: "ROOM_FULL" });
     const safeName = cleanName(name);
@@ -235,10 +242,11 @@ io.on("connection", socket => {
     }
     reply({ ok: true, roomId: id, players: publicRoom(room).players, started: room.status === "playing" });
   });
-  socket.on("ranked:queue", ({ name, userId: requestedId } = {}, reply = () => {}) => {
+  socket.on("ranked:queue", ({ name } = {}, reply = () => {}) => {
     if (socket.data.roomId) return reply({ ok: false, error: "ALREADY_IN_MATCH" });
     if (queue.some(e => e.socket.id === socket.id)) return reply({ ok: true, queued: true });
-    const safeId = String(requestedId || userId || socket.id).slice(0, 80);
+    const safeId = String(userId || socket.id).slice(0, 80);
+    if (userHasActiveRoom(safeId)) return reply({ ok: false, error: "ALREADY_IN_MATCH" });
     const safeName = cleanName(name);
     ratingFor(safeId).name = safeName;
     queue.push({ socket, userId: safeId, name: safeName });
