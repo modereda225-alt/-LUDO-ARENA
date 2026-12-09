@@ -43,6 +43,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#344453 0%,#111923 48%,#070b10
 <section id="lobby" class="panel"><h1>التصنيف العالمي 🎖️</h1><p class="muted">ادخل باسمك وابحث عن مباراة. السيرفر يختار النرد ويتحقق من الحركات والنتيجة.</p>
 <input id="playerName" maxlength="18" placeholder="اكتب اسم اللاعب" value="لاعب جديد">
 <div class="controls"><button class="btn" id="find">ابحث عن مباراة</button><button class="btn alt" id="cancel" disabled>إلغاء البحث</button><button class="btn alt" id="home">العودة للعبة المحلية</button></div>
+<div class="panel" style="margin-top:12px"><h3 style="text-align:center;color:var(--gold)">🔐 غرفة خاصة للأصدقاء</h3><div class="controls"><button class="btn" id="createRoom">إنشاء غرفة</button></div><input id="roomCode" maxlength="6" placeholder="اكتب كود الغرفة"><div class="controls"><button class="btn alt" id="joinRoom">انضمام بالكود</button></div><div class="status" id="roomStatus">أنشئ غرفة وشارك الكود مع أصحابك.</div></div>
 <div class="status" id="status">جاري الاتصال بالسيرفر...</div>
 <div class="leader"><h3>🏆 أفضل اللاعبين</h3><div id="leaderboard" class="muted">تحميل الترتيب...</div></div></section>
 <section id="match" class="hidden"><div class="bar"><div class="tag" id="roomId">مباراة مصنفة</div><div class="tag" id="turn">بانتظار اللاعبين</div></div>
@@ -70,6 +71,9 @@ $("home").onclick=()=>location.href="/";
 $("find").onclick=()=>{const name=$("playerName").value.trim()||"لاعب";$("find").disabled=true;$("cancel").disabled=false;setStatus("جاري البحث عن ثلاثة لاعبين...");socket.emit("ranked:queue",{name,userId:guestId},res=>{if(!res?.ok){$("find").disabled=false;$("cancel").disabled=true;setStatus("تعذر الانضمام: "+(res?.error||"خطأ"));}});queued=true};
 $("cancel").onclick=()=>{socket.emit("ranked:cancel",{},()=>{});queued=false;$("find").disabled=false;$("cancel").disabled=true;setStatus("تم إلغاء البحث.")};
 socket.on("ranked:queue-count",d=>{if(queued&&$("match").classList.contains("hidden"))setStatus("في انتظار لاعبين... عدد المنتظرين: "+d.count)});
+socket.on("private:waiting",d=>{$("roomStatus").textContent="كود الغرفة: "+d.roomId+" — اللاعبون: "+d.players.length+"/4 — ننتظر "+d.needed+" لاعبين.";});
+$("createRoom").onclick=()=>{const name=$("playerName").value.trim()||"لاعب";socket.emit("private:create",{name},res=>{if(!res?.ok){$("roomStatus").textContent="تعذر إنشاء الغرفة: "+(res?.error||"");return;}$("roomCode").value=res.roomId;$("roomStatus").textContent="غرفتك جاهزة. ابعت الكود "+res.roomId+" لثلاثة أصحابك.";});};
+$("joinRoom").onclick=()=>{const name=$("playerName").value.trim()||"لاعب",roomId=$("roomCode").value.trim().toUpperCase();if(roomId.length!==6){$("roomStatus").textContent="اكتب كود الغرفة المكوّن من 6 أحرف.";return;}socket.emit("private:join",{name,roomId},res=>{if(!res?.ok){$("roomStatus").textContent="تعذر الانضمام: "+(res?.error||"");return;}$("roomStatus").textContent=res.started?"اكتمل اللاعبون، المباراة تبدأ!":"انضممت للغرفة. ننتظر اكتمال الأربعة.";});};
 socket.on("ranked:matched",state=>{current=state;mySeat=Number.isInteger(state.mySeat)?state.mySeat:-1;$("lobby").classList.add("hidden");$("match").classList.remove("hidden");$("roomId").textContent="مباراة #"+state.id;render();$("gameStatus").textContent="اكتمل الفريق. بالتوفيق!"});
 socket.on("game:state",state=>{current=state;render()});
 socket.on("match:finished",result=>{loadRanks();$("gameStatus").textContent="🏆 الفائز: "+result.winner+" — تم تحديث نقاط التصنيف."; $("again").classList.remove("hidden");});
