@@ -31,7 +31,7 @@ svg{width:100%;height:auto;display:block;touch-action:manipulation}.die{width:58
 <section id="match" class="hidden"><div class="bar"><div class="tag" id="roomId">مباراة مصنفة</div><div class="tag" id="turn">بانتظار اللاعبين</div></div>
 <div class="boardwrap"><svg id="board" viewBox="0 0 600 600" aria-label="لوحة لودو"></svg></div>
 <div class="controls"><div class="die" id="die">⚀</div><button class="btn" id="roll">ارمِ النرد</button></div>
-<div class="players" id="players"></div><div class="status" id="gameStatus">بدأت المباراة</div></section>
+<div class="players" id="players"></div><div class="status" id="gameStatus">بدأت المباراة</div><div class="controls"><button class="btn alt hidden" id="again">العودة للردهة واللعب مجددًا</button></div></section>
 </main>
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -55,8 +55,9 @@ $("cancel").onclick=()=>{socket.emit("ranked:cancel",{},()=>{});queued=false;$("
 socket.on("ranked:queue-count",d=>{if(queued&&$("match").classList.contains("hidden"))setStatus("في انتظار لاعبين... عدد المنتظرين: "+d.count)});
 socket.on("ranked:matched",state=>{current=state;mySeat=Number.isInteger(state.mySeat)?state.mySeat:-1;$("lobby").classList.add("hidden");$("match").classList.remove("hidden");$("roomId").textContent="مباراة #"+state.id;render();$("gameStatus").textContent="اكتمل الفريق. بالتوفيق!"});
 socket.on("game:state",state=>{current=state;render()});
-socket.on("match:finished",result=>{loadRanks();$("gameStatus").textContent="🏆 الفائز: "+result.winner+" — تم تحديث نقاط التصنيف.";});
-socket.on("match:abandoned",d=>{$("gameStatus").textContent=d.message;});
+socket.on("match:finished",result=>{loadRanks();$("gameStatus").textContent="🏆 الفائز: "+result.winner+" — تم تحديث نقاط التصنيف."; $("again").classList.remove("hidden");});
+socket.on("match:abandoned",d=>{$("gameStatus").textContent=d.message; $("again").classList.remove("hidden");});
+$("again").onclick=()=>{current=null;mySeat=-1;queued=false;$("match").classList.add("hidden");$("lobby").classList.remove("hidden");$("again").classList.add("hidden");$("find").disabled=false;$("cancel").disabled=true;setStatus("جاهز للبحث عن مباراة جديدة.");loadRanks()};
 $("roll").onclick=()=>{if(!current||current.turn!==mySeat)return;socket.emit("game:roll",{},res=>{if(!res?.ok)$("gameStatus").textContent="لا يمكن رمي النرد الآن: "+(res?.error||"") ;else if(res.noMoves)$("gameStatus").textContent="لا توجد حركة متاحة؛ تم تمرير الدور."})};
 function render(){
 if(!current)return;const b=$("board");b.innerHTML="";b.append(svg("rect",{x:0,y:0,width:600,height:600,rx:15,fill:"#f2efe7"}));
