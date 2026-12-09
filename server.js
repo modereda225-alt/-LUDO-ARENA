@@ -292,7 +292,11 @@ io.on("connection", socket => {
   socket.on("disconnect", () => {
     for (let i = queue.length - 1; i >= 0; i--) if (queue[i].socket.id === socket.id) queue.splice(i, 1);
     const room = findRoom(socket);
-    if (room && room.status === "waiting" && room.private) {\n      room.players = room.players.filter(p => p.id !== socket.id);\n      if (!room.players.length) rooms.delete(room.id);\n      else io.to(room.id).emit("private:waiting", { roomId: room.id, players: publicRoom(room).players, needed: MAX_PLAYERS - room.players.length });\n    }\n    if (room && room.status === "playing") {
+    if (room && room.status === "waiting" && room.private) {
+      room.players = room.players.filter(p => p.id !== socket.id);
+      if (!room.players.length) rooms.delete(room.id);
+      else io.to(room.id).emit("private:waiting", { roomId: room.id, players: publicRoom(room).players, needed: MAX_PLAYERS - room.players.length });
+    }\n    if (room && room.status === "playing") {
       const player = room.players.find(p => p.id === socket.id);
       if (player) {
         player.connected = false;
