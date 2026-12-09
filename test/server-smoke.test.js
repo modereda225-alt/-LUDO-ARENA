@@ -56,6 +56,11 @@ test("ranked lobby starts a four-player match and restores a disconnected player
     assert.deepEqual(states.map(state => state.mySeat).sort(), [0,1,2,3]);
     assert.equal(states[0].players.length, 4);
 
+    const duplicateSession = await connect("test-user-0");
+    const duplicateQueue = await new Promise(resolve => duplicateSession.emit("ranked:queue", { name: "Duplicate", userId: "spoofed-id" }, resolve));
+    assert.deepEqual(duplicateQueue, { ok: false, error: "ALREADY_IN_MATCH" });
+    duplicateSession.disconnect();
+
     const reconnectSeat = states[0].mySeat;
     const oldSocket = players[0];
     const roomUpdate = once(oldSocket, "disconnect");
