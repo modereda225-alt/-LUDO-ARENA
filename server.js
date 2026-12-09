@@ -162,7 +162,6 @@ function userHasActiveRoom(userId) {
   );
 }
 
-loadRatings();
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 app.get("/health", (_req, res) => res.json({ ok: databaseReady, rooms: rooms.size, queued: queue.length, persistence: pool ? "postgres" : "file" }));
 app.get("/api/leaderboard", async (_req, res) => {
