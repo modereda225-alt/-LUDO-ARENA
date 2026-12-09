@@ -62,7 +62,7 @@ svg.ui-icon{width:21px;height:21px;display:block;stroke:currentColor;fill:none;s
 const $=id=>document.getElementById(id), base=document.querySelector('meta[name="football-api-base"]').content.replace(/\/$/,'');
 let selectedDate=new Date(),allMatches=[],filter='all',favorites=new Set(JSON.parse(localStorage.getItem('ft-favorites')||'[]'));
 const fmt=d=>{const x=new Date(d);return [x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-')};
-const statusLabel=s=>({NS:'لم تبدأ',1H:'الشوط الأول',HT:'استراحة',2H:'الشوط الثاني',ET:'وقت إضافي',P:'ركلات ترجيح',FT:'انتهت',AET:'انتهت بعد إضافي',PEN:'انتهت بركلات الترجيح',PST:'مؤجلة',CANC:'أُلغيت',SUSP:'متوقفة',INT:'متوقفة مؤقتًا',LIVE:'مباشر'}[s]||s||'—');
+const statusLabel=s=>({NS:'لم تبدأ','1H':'الشوط الأول',HT:'استراحة','2H':'الشوط الثاني',ET:'وقت إضافي',P:'ركلات ترجيح',FT:'انتهت',AET:'انتهت بعد إضافي',PEN:'انتهت بركلات الترجيح',PST:'مؤجلة',CANC:'أُلغيت',SUSP:'متوقفة',INT:'متوقفة مؤقتًا',LIVE:'مباشر'}[s]||s||'—');
 const live=s=>['1H','HT','2H','ET','P','LIVE'].includes(s);
 function render(){
  const host=$('matches');let rows=allMatches.filter(m=>filter==='all'||(filter==='live'?live(m.status.short):filter==='fav'?favorites.has(String(m.id)):m.status.short===filter));
