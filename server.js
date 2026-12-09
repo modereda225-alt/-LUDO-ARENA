@@ -175,6 +175,50 @@ io.on("connection", socket => {
     }
   }
 
+  socket.on("private:create", ({ name } = {}, reply = () => {}) => {
+    if (socket.data.roomId) return reply({ ok: false, error: "ALREADY_IN_ROOM" });
+    let id;
+    do { id = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(id));
+    const safeId = String(userId || socket.id).slice(0, 80);
+    const safeName = cleanName(name);
+    ratingFor(safeId).name = safeName;
+    const room = {
+      id, status: "waiting", private: true,
+      players: [{ id: socket.id, userId: safeId, name: safeName, seat: 0, connected: true, reconnectTimer: null }],
+      state: { turn: 0, die: null, pieces: Array.from({ length: 4 }, () => [-1, -1, -1, -1]), winner: null }
+    };
+    rooms.set(id, room);
+    socket.data.roomId = id;
+    socket.join(id);
+    reply({ ok: true, roomId: id, players: publicRoom(room).players });
+    io.to(id).emit("private:waiting", { roomId: id, players: publicRoom(room).players, needed: 3 });
+  });
+  socket.on("private:join", ({ roomId, name } = {}, reply = () => {}) => {
+    if (socket.data.roomId) return reply({ ok: false, error: "ALREADY_IN_ROOM" });
+    const id = String(roomId || "").trim().toUpperCase();
+    const room = rooms.get(id);
+    if (!room || !room.private || room.status !== "waiting") return reply({ ok: false, error: "ROOM_NOT_AVAILABLE" });
+    const safeId = String(userId || socket.id).slice(0, 80);
+    if (room.players.some(p => p.userId === safeId)) return reply({ ok: false, error: "ALREADY_JOINED" });
+    if (room.players.length >= MAX_PLAYERS) return reply({ ok: false, error: "ROOM_FULL" });
+    const safeName = cleanName(name);
+    ratingFor(safeId).name = safeName;
+    const seat = room.players.length;
+    room.players.push({ id: socket.id, userId: safeId, name: safeName, seat, connected: true, reconnectTimer: null });
+    socket.data.roomId = id;
+    socket.join(id);
+    if (room.players.length === MAX_PLAYERS) {
+      room.status = "playing";
+      room.players.forEach(p => {
+        const member = io.sockets.sockets.get(p.id);
+        if (member) member.emit("ranked:matched", snapshot(room, p.seat));
+      });
+      emitState(room);
+    } else {
+      io.to(id).emit("private:waiting", { roomId: id, players: publicRoom(room).players, needed: MAX_PLAYERS - room.players.length });
+    }
+    reply({ ok: true, roomId: id, players: publicRoom(room).players, started: room.status === "playing" });
+  });
   socket.on("ranked:queue", ({ name, userId: requestedId } = {}, reply = () => {}) => {
     if (socket.data.roomId) return reply({ ok: false, error: "ALREADY_IN_MATCH" });
     if (queue.some(e => e.socket.id === socket.id)) return reply({ ok: true, queued: true });
@@ -248,7 +292,7 @@ io.on("connection", socket => {
   socket.on("disconnect", () => {
     for (let i = queue.length - 1; i >= 0; i--) if (queue[i].socket.id === socket.id) queue.splice(i, 1);
     const room = findRoom(socket);
-    if (room && room.status === "playing") {
+    if (room && room.status === "waiting" && room.private) {\n      room.players = room.players.filter(p => p.id !== socket.id);\n      if (!room.players.length) rooms.delete(room.id);\n      else io.to(room.id).emit("private:waiting", { roomId: room.id, players: publicRoom(room).players, needed: MAX_PLAYERS - room.players.length });\n    }\n    if (room && room.status === "playing") {
       const player = room.players.find(p => p.id === socket.id);
       if (player) {
         player.connected = false;
