@@ -21,7 +21,12 @@ test("ranked lobby starts a four-player match and restores a disconnected player
       if (child.exitCode !== null) throw new Error("Server exited before becoming ready");
       try {
         const response = await fetch("http://127.0.0.1:" + port + "/health");
-        if (response.ok) return;
+        if (response.ok) {
+          const health = await response.json();
+          assert.equal(health.ok, true);
+          assert.equal(health.persistence, "file");
+          return;
+        }
       } catch {}
       await new Promise(resolve => setTimeout(resolve, 150));
     }
@@ -37,6 +42,9 @@ test("ranked lobby starts a four-player match and restores a disconnected player
   };
   try {
     await waitForServer();
+    const initialRanks = await fetch("http://127.0.0.1:" + port + "/api/leaderboard").then(r => r.json());
+    assert.equal(initialRanks.persistence, "file");
+    assert.deepEqual(initialRanks.leaderboard, []);
     const players = await Promise.all([0,1,2,3].map(i => connect("test-user-" + i)));
     const matched = players.map(socket => once(socket, "ranked:matched"));
     for (let i = 0; i < players.length; i++) {
