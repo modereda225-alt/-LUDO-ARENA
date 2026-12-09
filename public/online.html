@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10151b"><title>LUDO ARENA | Ranked Online</title>
+<style>
+:root{--gold:#f2c66d;--red:#ed5262;--green:#27b982;--yellow:#f2c84b;--blue:#438ce5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#233347,#0b1118 72%);color:#fff;font-family:system-ui,"Segoe UI",sans-serif}
+.wrap{max-width:850px;margin:auto;padding:12px}.top,.bar,.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.logo{font-size:25px;font-weight:1000;color:var(--gold);letter-spacing:1px}.tag{font-size:11px;border:1px solid #ffffff30;border-radius:30px;padding:6px 10px;color:#bdc9d5}
+.panel{background:linear-gradient(145deg,#1b2937,#121c27);border:1px solid #ffffff20;border-radius:20px;padding:18px;box-shadow:0 15px 40px #0005;margin-top:14px}
+h1{text-align:center;font-size:30px;margin:5px}.muted{color:#b4c1cd;font-size:13px;line-height:1.8;text-align:center}
+input{display:block;width:100%;margin:14px 0;padding:13px;border-radius:11px;background:#0b151f;border:1px solid #ffffff30;color:white;font-size:17px}
+.btn{border:0;border-radius:13px;padding:13px 20px;background:linear-gradient(135deg,#ffe19a,#d9a33e);color:#261b08;font-weight:900;font-size:15px;cursor:pointer}
+.alt{background:#2a3a4b;color:white;border:1px solid #ffffff25}.btn:disabled{opacity:.5}
+.hidden{display:none!important}.status{text-align:center;color:var(--gold);min-height:28px;margin:12px}
+.boardwrap{max-width:650px;margin:12px auto;background:#0b121a;padding:5px;border:1px solid #ffffff25;border-radius:18px}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}.die{width:58px;height:58px;border-radius:15px;background:white;color:#1b2631;display:grid;place-items:center;font-size:34px;box-shadow:0 5px 0 #aab4bd}
+.players{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.player{background:#ffffff0b;border:1px solid #ffffff20;border-radius:12px;padding:9px;text-align:center;font-size:12px}.player.active{outline:2px solid var(--gold)}
+.player b{display:block;margin-bottom:4px}.leader{margin-top:16px;border-top:1px solid #ffffff20;padding-top:12px}.leader h3{text-align:center;color:var(--gold)}
+.rankrow{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #ffffff12;font-size:13px}.rankrow span:last-child{color:var(--gold);font-weight:800}
+@media(max-width:520px){.wrap{padding:8px}.panel{padding:12px}.players{grid-template-columns:1fr 1fr}.logo{font-size:21px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="logo">♛ LUDO ARENA</div><div class="tag">RANKED • ONLINE • 4 PLAYERS</div></header>
+<section id="lobby" class="panel"><h1>التصنيف العالمي 🎖️</h1><p class="muted">ادخل باسمك وابحث عن مباراة. السيرفر يختار النرد ويتحقق من الحركات والنتيجة.</p>
+<input id="playerName" maxlength="18" placeholder="اكتب اسم اللاعب" value="لاعب جديد">
+<div class="controls"><button class="btn" id="find">ابحث عن مباراة</button><button class="btn alt" id="cancel" disabled>إلغاء البحث</button><button class="btn alt" id="home">العودة للعبة المحلية</button></div>
+<div class="status" id="status">جاري الاتصال بالسيرفر...</div>
+<div class="leader"><h3>🏆 أفضل اللاعبين</h3><div id="leaderboard" class="muted">تحميل الترتيب...</div></div></section>
+<section id="match" class="hidden"><div class="bar"><div class="tag" id="roomId">مباراة مصنفة</div><div class="tag" id="turn">بانتظار اللاعبين</div></div>
+<div class="boardwrap"><svg id="board" viewBox="0 0 600 600" aria-label="لوحة لودو"></svg></div>
+<div class="controls"><div class="die" id="die">⚀</div><button class="btn" id="roll">ارمِ النرد</button></div>
+<div class="players" id="players"></div><div class="status" id="gameStatus">بدأت المباراة</div></section>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(()=> {
+const $=id=>document.getElementById(id),socket=io({transports:["websocket","polling"]});
+const C=[{n:"الأحمر",c:"#ed5262",s:0},{n:"الأخضر",c:"#27b982",s:13},{n:"الأصفر",c:"#f2c84b",s:26},{n:"الأزرق",c:"#438ce5",s:39}];
+const P=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
+const L=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
+const H=[[[90,90],[150,90],[90,150],[150,150]],[[450,90],[510,90],[450,150],[510,150]],[[450,450],[510,450],[450,510],[510,510]],[[90,450],[150,450],[90,510],[150,510]]];
+const SAFE=new Set([0,8,13,21,26,34,39,47]),D=["⚀","⚁","⚂","⚃","⚄","⚅"];
+let current=null,mySeat=-1,queued=false;
+function svg(t,a,txt){const e=document.createElementNS("http://www.w3.org/2000/svg",t);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));if(txt)e.textContent=txt;return e}
+const xy=q=>[q[1]*40+20,q[0]*40+20],track=(p,s)=>(C[p].s+s)%52,lane=(p,s)=>s>=51&&s<=55?L[p][s-51]:s===56?[7,7]:null;
+function setStatus(t){$("status").textContent=t}
+function loadRanks(){fetch("/api/leaderboard").then(r=>r.json()).then(data=>{$("leaderboard").innerHTML="";if(!data.leaderboard.length){$("leaderboard").textContent="لا توجد نتائج بعد. كن أول لاعب في التصنيف!";return}data.leaderboard.forEach((p,i)=>{const row=document.createElement("div");row.className="rankrow";const a=document.createElement("span"),b=document.createElement("span");a.textContent=(i+1)+". "+p.name+" · "+p.wins+" فوز";b.textContent=p.rating+" نقطة";row.append(a,b);$("leaderboard").append(row)})}).catch(()=>$("leaderboard").textContent="تعذر تحميل الترتيب الآن")}
+socket.on("connect",()=>setStatus("متصل بالسيرفر. جاهز للبحث عن مباراة."));socket.on("disconnect",()=>setStatus("انقطع الاتصال بالسيرفر. حاول إعادة الاتصال."));
+$("home").onclick=()=>location.href="/";
+$("find").onclick=()=>{const name=$("playerName").value.trim()||"لاعب";$("find").disabled=true;$("cancel").disabled=false;setStatus("جاري البحث عن ثلاثة لاعبين...");socket.emit("ranked:queue",{name},res=>{if(!res?.ok){$("find").disabled=false;$("cancel").disabled=true;setStatus("تعذر الانضمام: "+(res?.error||"خطأ"));}});queued=true};
+$("cancel").onclick=()=>{socket.emit("ranked:cancel",{},()=>{});queued=false;$("find").disabled=false;$("cancel").disabled=true;setStatus("تم إلغاء البحث.")};
+socket.on("ranked:queue-count",d=>{if(queued&&$("match").classList.contains("hidden"))setStatus("في انتظار لاعبين... عدد المنتظرين: "+d.count)});
+socket.on("ranked:matched",state=>{current=state;mySeat=state.players.findIndex(p=>p.name===($("playerName").value.trim()||"لاعب"));if(mySeat<0)mySeat=state.players.findIndex(p=>p.connected);$("lobby").classList.add("hidden");$("match").classList.remove("hidden");$("roomId").textContent="مباراة #"+state.id;render();$("gameStatus").textContent="اكتمل الفريق. بالتوفيق!"});
+socket.on("game:state",state=>{current=state;if(mySeat<0)mySeat=state.players.findIndex(p=>p.connected);render()});
+socket.on("match:finished",result=>{loadRanks();$("gameStatus").textContent="🏆 الفائز: "+result.winner+" — تم تحديث نقاط التصنيف.";});
+socket.on("match:abandoned",d=>{$("gameStatus").textContent=d.message;});
+$("roll").onclick=()=>{if(!current||current.turn!==mySeat)return;socket.emit("game:roll",{},res=>{if(!res?.ok)$("gameStatus").textContent="لا يمكن رمي النرد الآن: "+(res?.error||"") ;else if(res.noMoves)$("gameStatus").textContent="لا توجد حركة متاحة؛ تم تمرير الدور."})};
+function render(){
+if(!current)return;const b=$("board");b.innerHTML="";b.append(svg("rect",{x:0,y:0,width:600,height:600,rx:15,fill:"#f2efe7"}));
+[[12,12,0],[348,12,1],[348,348,2],[12,348,3]].forEach(([x,y,i])=>{b.append(svg("rect",{x,y,width:240,height:240,rx:18,fill:C[i].c}));b.append(svg("rect",{x:x+34,y:y+34,width:172,height:172,rx:14,fill:"#f4f0e7"}));H[i].forEach(([cx,cy])=>b.append(svg("circle",{cx,cy,r:17,fill:C[i].c,stroke:"#fff","stroke-width":3})))});
+P.forEach((q,i)=>{const[x,y]=xy(q),owner=C.findIndex(c=>c.s===i);b.append(svg("rect",{x:x-19,y:y-19,width:38,height:38,rx:3,fill:owner>=0?C[owner].c:"#fff",stroke:"#65717c","stroke-width":1.5}));if(SAFE.has(i))b.append(svg("text",{x,y:y+7,"text-anchor":"middle","font-size":21,fill:"#263342"},"★"))});
+L.forEach((a,i)=>a.forEach(q=>{const[x,y]=xy(q);b.append(svg("rect",{x:x-19,y:y-19,width:38,height:38,rx:3,fill:C[i].c,stroke:"#fff","stroke-width":1.4}))}));
+[["M240 240L360 240L300 300Z",1],["M360 240L360 360L300 300Z",2],["M360 360L240 360L300 300Z",3],["M240 360L240 240L300 300Z",0]].forEach(([d,i])=>b.append(svg("path",{d,fill:C[i].c})));
+current.pieces.forEach((pieces,p)=>pieces.forEach((step,piece)=>{let x,y;if(step<0)[x,y]=H[p][piece];else{const q=lane(p,step);if(q)[x,y]=xy(q);else[x,y]=xy(P[track(p,step)])}const can=p===mySeat&&p===current.turn&&current.legal.includes(piece);const z=svg("g",{style:can?"cursor:pointer":""});z.append(svg("circle",{cx:x,cy:y,r:can?17:13,fill:C[p].c,stroke:can?"#ffe6a0":"#fff","stroke-width":can?5:3}));z.append(svg("circle",{cx:x-4,cy:y-4,r:3,fill:"#ffffffaa"}));if(can)z.addEventListener("click",()=>socket.emit("game:move",{piece},res=>{if(!res?.ok)$("gameStatus").textContent="الحركة غير متاحة." ;else if(res.captured)$("gameStatus").textContent="أكلت "+res.captured+" قطعة!"}));b.append(z)}));
+$("turn").textContent=current.winner!==null?"انتهت المباراة":"دور: "+(current.players[current.turn]?.name||"—");$("die").textContent=current.die?D[current.die-1]:"⚀";$("roll").disabled=current.status!=="playing"||current.turn!==mySeat||current.die!==null;
+$("players").innerHTML="";current.players.forEach((p,i)=>{const card=document.createElement("div");card.className="player"+(i===current.turn?" active":"");const title=document.createElement("b");title.style.color=C[i].c;title.textContent=p.name;const stats=document.createElement("span");stats.textContent=p.rating+" نقطة";card.append(title,stats);$("players").append(card)});if(current.turn!==mySeat&&current.status==="playing")$("gameStatus").textContent="دور "+current.players[current.turn].name+" — انتظر دورك.";else if(current.turn===mySeat&&current.status==="playing")$("gameStatus").textContent=current.die===null?"دورك! ارمِ النرد.":"اختار القطعة المضيئة.";
+}
+loadRanks();
+})();
+</script></body></html>
