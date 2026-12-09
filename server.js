@@ -173,7 +173,7 @@ io.on("connection", socket => {
       finishMatch(room, seat);
       return reply({ ok: true, captured, finished: true });
     }
-    if (die !== 6) room.state.turn = (room.state.turn + 1) % 4;
+    if (die !== 6 && captured === 0 && next !== 56) room.state.turn = (room.state.turn + 1) % 4;
     emitState(room);
     reply({ ok: true, captured });
   });
