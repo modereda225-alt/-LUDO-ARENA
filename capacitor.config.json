@@ -1,0 +1,9 @@
+{
+  "appId": "com.ludoarena.game",
+  "appName": "LUDO ARENA",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
