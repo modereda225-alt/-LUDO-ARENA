@@ -1,8 +1,9 @@
 services:
   - type: web
-    name: ludo-arena
+    name: football-team
     runtime: node
     plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /health
+    autoDeploy: true
