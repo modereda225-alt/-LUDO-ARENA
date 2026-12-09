@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#10151b"><title>LUDO ARENA | Ranked Online</title>
+<meta name="theme-color" content="#10151b"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><title>LUDO ARENA | Ranked Online</title>
 <style>
 :root{--gold:#f2c66d;--red:#ed5262;--green:#27b982;--yellow:#f2c84b;--blue:#438ce5}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#233347,#0b1118 72%);color:#fff;font-family:system-ui,"Segoe UI",sans-serif}
@@ -22,7 +22,7 @@ svg{width:100%;height:auto;display:block;touch-action:manipulation}.die{width:58
 @media(max-width:520px){.wrap{padding:8px}.panel{padding:12px}.players{grid-template-columns:1fr 1fr}.logo{font-size:21px}}
 </style></head>
 <body><main class="wrap">
-<header class="top"><div class="logo">♛ LUDO ARENA</div><div class="tag">RANKED • ONLINE • 4 PLAYERS</div></header>
+<header class="top"><button class="btn alt" id="installApp" type="button">⬇ تثبيت اللعبة</button><div class="logo">♛ LUDO ARENA</div><div class="tag">RANKED • ONLINE • 4 PLAYERS</div></header>
 <section id="lobby" class="panel"><h1>التصنيف العالمي 🎖️</h1><p class="muted">ادخل باسمك وابحث عن مباراة. السيرفر يختار النرد ويتحقق من الحركات والنتيجة.</p>
 <input id="playerName" maxlength="18" placeholder="اكتب اسم اللاعب" value="لاعب جديد">
 <div class="controls"><button class="btn" id="find">ابحث عن مباراة</button><button class="btn alt" id="cancel" disabled>إلغاء البحث</button><button class="btn alt" id="home">العودة للعبة المحلية</button></div>
@@ -71,4 +71,11 @@ $("players").innerHTML="";current.players.forEach((p,i)=>{const card=document.cr
 }
 loadRanks();
 })();
+</script><script>
+let deferredInstallPrompt=null;
+const installButton=document.getElementById("installApp");
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredInstallPrompt=event;if(installButton)installButton.hidden=false;});
+if(installButton){installButton.hidden=true;installButton.addEventListener("click",async()=>{if(!deferredInstallPrompt){alert("لو خيار التثبيت غير ظاهر، افتح قائمة Chrome ثم اختر إضافة إلى الشاشة الرئيسية.");return;}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;installButton.hidden=true;});}
+window.addEventListener("appinstalled",()=>{if(installButton)installButton.hidden=true;});
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script></body></html>
