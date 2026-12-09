@@ -44,7 +44,7 @@ test("ranked lobby starts a four-player match and restores a disconnected player
         assert.equal(response.ok, true);
       });
     }
-    const states = await Promise.all(matched);
+    const states = (await Promise.all(matched)).map(([state]) => state);
     assert.deepEqual(states.map(state => state.mySeat).sort(), [0,1,2,3]);
     assert.equal(states[0].players.length, 4);
 
@@ -53,8 +53,9 @@ test("ranked lobby starts a four-player match and restores a disconnected player
     const roomUpdate = once(oldSocket, "disconnect");
     oldSocket.disconnect();
     await roomUpdate;
+    await new Promise(resolve => setTimeout(resolve, 150));
     const replacement = await connect("test-user-0");
-    const restored = await once(replacement, "ranked:matched");
+    const [restored] = await once(replacement, "ranked:matched");
     assert.equal(restored.mySeat, reconnectSeat);
     assert.equal(restored.status, "playing");
   } finally {
