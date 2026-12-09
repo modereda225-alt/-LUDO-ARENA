@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const http = require("http");
 const cors = require("cors");
 const { Server } = require("socket.io");
+const { Pool } = require("pg");
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || "*" }));
@@ -20,6 +21,8 @@ const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 const MAX_PLAYERS = 4;
 const RECONNECT_GRACE_MS = 60_000;
 const ratingFile = process.env.RATING_STORE_PATH || path.join(__dirname, "data", "ratings.json");
+const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === "disable" ? false : { rejectUnauthorized: false } }) : null;
+let databaseReady = !pool;
 
 function loadRatings() {
   try {
@@ -37,7 +40,15 @@ function loadRatings() {
     if (error.code !== "ENOENT") console.error("Could not load ratings:", error.message);
   }
 }
-function saveRatings() {
+async function saveRatings() {
+  if (pool) {
+    try {
+      for (const [userId, value] of ratings) {
+        await pool.query("INSERT INTO ludo_players (user_id, name, rating, wins, losses, played) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id) DO UPDATE SET name=EXCLUDED.name, rating=EXCLUDED.rating, wins=EXCLUDED.wins, losses=EXCLUDED.losses, played=EXCLUDED.played, updated_at=NOW()", [userId, value.name, value.rating, value.wins, value.losses, value.played]);
+      }
+    } catch (error) { console.error("Could not persist ratings to PostgreSQL:", error.message); }
+    return;
+  }
   try {
     fs.mkdirSync(path.dirname(ratingFile), { recursive: true });
     const temp = ratingFile + ".tmp";
@@ -94,7 +105,7 @@ function abandonRoom(room, disconnectedPlayer) {
   });
   emitState(room);
 }
-function finishMatch(room, winnerSeat) {
+async function finishMatch(room, winnerSeat) {
   if (room.status !== "playing") return;
   room.status = "finished";
   room.state.winner = winnerSeat;
@@ -104,7 +115,7 @@ function finishMatch(room, winnerSeat) {
     if (i === winnerSeat) { r.wins += 1; r.rating += 24; }
     else { r.losses += 1; r.rating = Math.max(100, r.rating - 8); }
   });
-  saveRatings();
+  await saveRatings();
   const result = {
     winner: room.players[winnerSeat].name,
     players: room.players.map(p => ({ name: p.name, rating: ratingFor(p.userId).rating, wins: ratingFor(p.userId).wins, losses: ratingFor(p.userId).losses }))
@@ -148,11 +159,16 @@ function findRoom(socket) {
 
 loadRatings();
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
-app.get("/health", (_req, res) => res.json({ ok: true, rooms: rooms.size, queued: queue.length }));
-app.get("/api/leaderboard", (_req, res) => {
-  const top = [...ratings.entries()].map(([userId, r]) => ({ userId, name: r.name, rating: r.rating, wins: r.wins, losses: r.losses, played: r.played }))
-    .sort((a, b) => b.rating - a.rating || b.wins - a.wins).slice(0, 20);
-  res.json({ leaderboard: top, persistence: "file" });
+app.get("/health", (_req, res) => res.json({ ok: databaseReady, rooms: rooms.size, queued: queue.length, persistence: pool ? "postgres" : "file" }));
+app.get("/api/leaderboard", async (_req, res) => {
+  try {
+    if (pool) {
+      const result = await pool.query('SELECT user_id AS "userId", name, rating, wins, losses, played FROM ludo_players ORDER BY rating DESC, wins DESC LIMIT 20');
+      return res.json({ leaderboard: result.rows, persistence: "postgres" });
+    }
+    const top = [...ratings.entries()].map(([userId, r]) => ({ userId, name: r.name, rating: r.rating, wins: r.wins, losses: r.losses, played: r.played })).sort((a, b) => b.rating - a.rating || b.wins - a.wins).slice(0, 20);
+    res.json({ leaderboard: top, persistence: "file" });
+  } catch (error) { res.status(503).json({ error: "LEADERBOARD_UNAVAILABLE" }); }
 });
 
 io.on("connection", socket => {
@@ -254,7 +270,7 @@ io.on("connection", socket => {
     emitState(room);
     reply({ ok: true, die, legal });
   });
-  socket.on("game:move", ({ piece } = {}, reply = () => {}) => {
+  socket.on("game:move", async ({ piece } = {}, reply = () => {}) => {
     const room = findRoom(socket);
     if (!room || room.status !== "playing") return reply({ ok: false, error: "NO_ACTIVE_MATCH" });
     const player = room.players.find(p => p.id === socket.id);
@@ -282,7 +298,7 @@ io.on("connection", socket => {
     }
     room.state.die = null;
     if (room.state.pieces[seat].every(step => step === 56)) {
-      finishMatch(room, seat);
+      await finishMatch(room, seat);
       return reply({ ok: true, captured, finished: true });
     }
     if (die !== 6 && captured === 0 && next !== 56) room.state.turn = (room.state.turn + 1) % 4;
@@ -311,4 +327,14 @@ io.on("connection", socket => {
 });
 
 const port = Number(process.env.PORT || 3000);
-httpServer.listen(port, "0.0.0.0", () => console.log("LUDO ARENA server listening on " + port));
+async function boot() {
+  if (pool) {
+    await pool.query("CREATE TABLE IF NOT EXISTS ludo_players (user_id TEXT PRIMARY KEY, name VARCHAR(18) NOT NULL DEFAULT 'لاعب', rating INTEGER NOT NULL DEFAULT 1000, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, played INTEGER NOT NULL DEFAULT 0, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    const stored = await pool.query("SELECT user_id, name, rating, wins, losses, played FROM ludo_players");
+    for (const row of stored.rows) ratings.set(row.user_id, { name: cleanName(row.name), rating: Math.max(100, Number(row.rating) || 1000), wins: Number(row.wins) || 0, losses: Number(row.losses) || 0, played: Number(row.played) || 0 });
+    databaseReady = true;
+    console.log("LUDO ARENA PostgreSQL persistence ready");
+  } else loadRatings();
+  httpServer.listen(port, "0.0.0.0", () => console.log("LUDO ARENA server listening on " + port));
+}
+boot().catch(error => { console.error("LUDO ARENA startup failed:", error); process.exit(1); });
