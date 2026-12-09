@@ -1,0 +1,66 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+const { io } = require("socket.io-client");
+const path = require("node:path");
+const fs = require("node:fs");
+const os = require("node:os");
+
+test("ranked lobby starts a four-player match and restores a disconnected player", async () => {
+  const port = 31987;
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ludo-arena-"));
+  const child = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], {
+    env: { ...process.env, PORT: String(port), RATING_STORE_PATH: path.join(dataDir, "ratings.json") },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  const clients = [];
+  const waitForServer = async () => {
+    const deadline = Date.now() + 12000;
+    while (Date.now() < deadline) {
+      if (child.exitCode !== null) throw new Error("Server exited before becoming ready");
+      try {
+        const response = await fetch("http://127.0.0.1:" + port + "/health");
+        if (response.ok) return;
+      } catch {}
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
+    throw new Error("Server did not become ready");
+  };
+  const connect = async userId => {
+    const socket = io("http://127.0.0.1:" + port, {
+      transports: ["websocket"], auth: { userId }, reconnection: false, timeout: 5000
+    });
+    clients.push(socket);
+    await once(socket, "connect");
+    return socket;
+  };
+  try {
+    await waitForServer();
+    const players = await Promise.all([0,1,2,3].map(i => connect("test-user-" + i)));
+    const matched = players.map(socket => once(socket, "ranked:matched"));
+    for (let i = 0; i < players.length; i++) {
+      players[i].emit("ranked:queue", { name: "Test " + i, userId: "test-user-" + i }, response => {
+        assert.equal(response.ok, true);
+      });
+    }
+    const states = await Promise.all(matched);
+    assert.deepEqual(states.map(state => state.mySeat).sort(), [0,1,2,3]);
+    assert.equal(states[0].players.length, 4);
+
+    const reconnectSeat = states[0].mySeat;
+    const oldSocket = players[0];
+    const roomUpdate = once(oldSocket, "disconnect");
+    oldSocket.disconnect();
+    await roomUpdate;
+    const replacement = await connect("test-user-0");
+    const restored = await once(replacement, "ranked:matched");
+    assert.equal(restored.mySeat, reconnectSeat);
+    assert.equal(restored.status, "playing");
+  } finally {
+    for (const socket of clients) socket.disconnect();
+    child.kill("SIGTERM");
+    await new Promise(resolve => setTimeout(resolve, 250));
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
