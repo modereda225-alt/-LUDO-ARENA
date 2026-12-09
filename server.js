@@ -209,7 +209,18 @@ app.get("/api/football/fixtures", async (req, res) => {
       league: { id: item.league.id, name: item.league.name, country: item.league.country, logo: item.league.logo },
       home: { id: item.teams.home.id, name: item.teams.home.name, logo: item.teams.home.logo, winner: item.teams.home.winner },
       away: { id: item.teams.away.id, name: item.teams.away.name, logo: item.teams.away.logo, winner: item.teams.away.winner },
-      goals: { home: item.goals.home, away: item.goals.away }
+      goals: {
+        home: item.fixture.status.short === "FT" && item.score?.fulltime?.home != null
+          ? item.score.fulltime.home : item.goals.home,
+        away: item.fixture.status.short === "FT" && item.score?.fulltime?.away != null
+          ? item.score.fulltime.away : item.goals.away
+      },
+      score: {
+        halftime: item.score?.halftime || null,
+        fulltime: item.score?.fulltime || null,
+        extratime: item.score?.extratime || null,
+        penalty: item.score?.penalty || null
+      }
     }));
     res.set("Cache-Control", "public, max-age=20");
     res.json({ date, results: fixtures, count: fixtures.length, provider: "API-Football" });
