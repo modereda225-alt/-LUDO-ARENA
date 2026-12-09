@@ -42,18 +42,18 @@ const P=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7]
 const L=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
 const H=[[[90,90],[150,90],[90,150],[150,150]],[[450,90],[510,90],[450,150],[510,150]],[[450,450],[510,450],[450,510],[510,510]],[[90,450],[150,450],[90,510],[150,510]]];
 const SAFE=new Set([0,8,13,21,26,34,39,47]),D=["⚀","⚁","⚂","⚃","⚄","⚅"];
-let current=null,mySeat=-1,queued=false;
+let current=null,mySeat=-1,queued=false;\nconst guestId=(()=>{let id=localStorage.getItem("ludoArenaGuestId");if(!id){id=(crypto.randomUUID?crypto.randomUUID():("guest-"+Math.random().toString(36).slice(2)+Date.now()));localStorage.setItem("ludoArenaGuestId",id)}return id})();
 function svg(t,a,txt){const e=document.createElementNS("http://www.w3.org/2000/svg",t);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));if(txt)e.textContent=txt;return e}
 const xy=q=>[q[1]*40+20,q[0]*40+20],track=(p,s)=>(C[p].s+s)%52,lane=(p,s)=>s>=51&&s<=55?L[p][s-51]:s===56?[7,7]:null;
 function setStatus(t){$("status").textContent=t}
 function loadRanks(){fetch("/api/leaderboard").then(r=>r.json()).then(data=>{$("leaderboard").innerHTML="";if(!data.leaderboard.length){$("leaderboard").textContent="لا توجد نتائج بعد. كن أول لاعب في التصنيف!";return}data.leaderboard.forEach((p,i)=>{const row=document.createElement("div");row.className="rankrow";const a=document.createElement("span"),b=document.createElement("span");a.textContent=(i+1)+". "+p.name+" · "+p.wins+" فوز";b.textContent=p.rating+" نقطة";row.append(a,b);$("leaderboard").append(row)})}).catch(()=>$("leaderboard").textContent="تعذر تحميل الترتيب الآن")}
 socket.on("connect",()=>setStatus("متصل بالسيرفر. جاهز للبحث عن مباراة."));socket.on("disconnect",()=>setStatus("انقطع الاتصال بالسيرفر. حاول إعادة الاتصال."));
 $("home").onclick=()=>location.href="/";
-$("find").onclick=()=>{const name=$("playerName").value.trim()||"لاعب";$("find").disabled=true;$("cancel").disabled=false;setStatus("جاري البحث عن ثلاثة لاعبين...");socket.emit("ranked:queue",{name},res=>{if(!res?.ok){$("find").disabled=false;$("cancel").disabled=true;setStatus("تعذر الانضمام: "+(res?.error||"خطأ"));}});queued=true};
+$("find").onclick=()=>{const name=$("playerName").value.trim()||"لاعب";$("find").disabled=true;$("cancel").disabled=false;setStatus("جاري البحث عن ثلاثة لاعبين...");socket.emit("ranked:queue",{name,userId:guestId},res=>{if(!res?.ok){$("find").disabled=false;$("cancel").disabled=true;setStatus("تعذر الانضمام: "+(res?.error||"خطأ"));}});queued=true};
 $("cancel").onclick=()=>{socket.emit("ranked:cancel",{},()=>{});queued=false;$("find").disabled=false;$("cancel").disabled=true;setStatus("تم إلغاء البحث.")};
 socket.on("ranked:queue-count",d=>{if(queued&&$("match").classList.contains("hidden"))setStatus("في انتظار لاعبين... عدد المنتظرين: "+d.count)});
-socket.on("ranked:matched",state=>{current=state;mySeat=state.players.findIndex(p=>p.name===($("playerName").value.trim()||"لاعب"));if(mySeat<0)mySeat=state.players.findIndex(p=>p.connected);$("lobby").classList.add("hidden");$("match").classList.remove("hidden");$("roomId").textContent="مباراة #"+state.id;render();$("gameStatus").textContent="اكتمل الفريق. بالتوفيق!"});
-socket.on("game:state",state=>{current=state;if(mySeat<0)mySeat=state.players.findIndex(p=>p.connected);render()});
+socket.on("ranked:matched",state=>{current=state;mySeat=Number.isInteger(state.mySeat)?state.mySeat:-1;$("lobby").classList.add("hidden");$("match").classList.remove("hidden");$("roomId").textContent="مباراة #"+state.id;render();$("gameStatus").textContent="اكتمل الفريق. بالتوفيق!"});
+socket.on("game:state",state=>{current=state;render()});
 socket.on("match:finished",result=>{loadRanks();$("gameStatus").textContent="🏆 الفائز: "+result.winner+" — تم تحديث نقاط التصنيف.";});
 socket.on("match:abandoned",d=>{$("gameStatus").textContent=d.message;});
 $("roll").onclick=()=>{if(!current||current.turn!==mySeat)return;socket.emit("game:roll",{},res=>{if(!res?.ok)$("gameStatus").textContent="لا يمكن رمي النرد الآن: "+(res?.error||"") ;else if(res.noMoves)$("gameStatus").textContent="لا توجد حركة متاحة؛ تم تمرير الدور."})};
