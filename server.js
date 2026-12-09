@@ -68,6 +68,7 @@ function finishMatch(room, winnerSeat) {
     winner: room.players[winnerSeat].name,
     players: room.players.map(p => ({ name: p.name, rating: ratingFor(p.userId).rating, wins: ratingFor(p.userId).wins, losses: ratingFor(p.userId).losses }))
   };
+  room.players.forEach(p => { const activeSocket = io.sockets.sockets.get(p.id); if (activeSocket) activeSocket.data.roomId = null; });
   io.to(room.id).emit("match:finished", result);
   emitState(room);
 }
@@ -183,6 +184,7 @@ io.on("connection", socket => {
       const player = room.players.find(p => p.id === socket.id);
       if (player) player.connected = false;
       room.status = "abandoned";
+      room.players.forEach(p => { const activeSocket = io.sockets.sockets.get(p.id); if (activeSocket) activeSocket.data.roomId = null; });
       io.to(room.id).emit("match:abandoned", { name: player?.name || "لاعب", message: "انقطع اتصال أحد اللاعبين. لم تُحتسب نتيجة التصنيف." });
       emitState(room);
     }
