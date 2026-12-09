@@ -296,7 +296,8 @@ io.on("connection", socket => {
       room.players = room.players.filter(p => p.id !== socket.id);
       if (!room.players.length) rooms.delete(room.id);
       else io.to(room.id).emit("private:waiting", { roomId: room.id, players: publicRoom(room).players, needed: MAX_PLAYERS - room.players.length });
-    }\n    if (room && room.status === "playing") {
+    }
+    if (room && room.status === "playing") {
       const player = room.players.find(p => p.id === socket.id);
       if (player) {
         player.connected = false;
