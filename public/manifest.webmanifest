@@ -1,6 +1,1 @@
-{
-  "id":"./","name":"FOOTBALL TEAM","short_name":"FOOTBALL","description":"تابع مباريات ونتائج كرة القدم من مصدر بيانات موثوق",
-  "lang":"ar","dir":"rtl","start_url":"./","scope":"./","display":"standalone","orientation":"portrait",
-  "background_color":"#080d12","theme_color":"#080d12","prefer_related_applications":false,
-  "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
-}
+{"id":"./","name":"LUDO ARENA","short_name":"LUDO","description":"لعبة لودو تنافسية بأربعة لاعبين وغرف خاصة وتصنيف عالمي","lang":"ar","dir":"rtl","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#031d19","theme_color":"#06372e","prefer_related_applications":false,"icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
