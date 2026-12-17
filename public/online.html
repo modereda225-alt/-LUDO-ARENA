@@ -94,7 +94,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;ba
 <header class="top"><div class="logo">♛ LUDO ARENA</div><button class="btn alt" id="installApp" type="button">⬇ تثبيت</button></header>
 <section id="lobby" class="panel"><h1>التصنيف العالمي 🎖️</h1><p class="muted">ادخل باسمك وابحث عن مباراة. السيرفر يختار النرد ويتحقق من الحركات والنتيجة.</p>
 <input id="playerName" maxlength="18" placeholder="اكتب اسم اللاعب" value="لاعب جديد">
-<div class="lobby-actions"><button class="btn" id="find">ابحث عن مباراة</button><button class="btn alt" id="cancel" disabled>إلغاء البحث</button><button class="btn alt" id="home">العودة للرئيسية</button></div>
+<div class="lobby-actions"><button class="btn" type="button" onclick="location.href='./computer.html'">🤖 العب ضد الكمبيوتر</button><button class="btn" id="find">ابحث عن مباراة</button><button class="btn alt" id="cancel" disabled>إلغاء البحث</button><button class="btn alt" id="home">العودة للرئيسية</button></div>
 <div class="panel" style="margin-top:12px"><h3 style="text-align:center;color:var(--gold)">🔐 غرفة خاصة للأصدقاء</h3><div class="controls"><button class="btn" id="createRoom">إنشاء غرفة</button></div><input id="roomCode" maxlength="6" placeholder="اكتب كود الغرفة"><div class="controls"><button class="btn alt" id="joinRoom">انضمام بالكود</button></div><div class="status" id="roomStatus">أنشئ غرفة وشارك الكود مع أصحابك.</div></div>
 <div class="status" id="status">جاري الاتصال بالسيرفر...</div>
 <div class="leader"><h3>🏆 أفضل اللاعبين</h3><div id="leaderboard" class="muted">تحميل الترتيب...</div></div></section>
