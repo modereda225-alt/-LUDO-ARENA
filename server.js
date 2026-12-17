@@ -331,6 +331,27 @@ io.on("connection", socket => {
     reply({ ok: true, cancelled: queue.length !== before });
     io.emit("ranked:queue-count", { count: queue.length });
   });
+
+  const allowedEmojis = new Set(["👏", "🔥", "😂", "❤️", "😎"]);
+  socket.on("chat:send", ({ text } = {}, reply = () => {}) => {
+    const room = findRoom(socket);
+    if (!room || room.status !== "playing") return reply({ ok: false, error: "NO_ACTIVE_MATCH" });
+    const player = room.players.find(p => p.id === socket.id);
+    if (!player) return reply({ ok: false, error: "NOT_IN_ROOM" });
+    const message = String(text || "").replace(/[<>]/g, "").trim().slice(0, 120);
+    if (!message) return reply({ ok: false, error: "EMPTY_MESSAGE" });
+    io.to(room.id).emit("chat:message", { kind: "text", name: player.name, userId: player.userId, text: message, at: Date.now() });
+    reply({ ok: true });
+  });
+  socket.on("chat:emoji", ({ emoji } = {}, reply = () => {}) => {
+    const room = findRoom(socket);
+    if (!room || room.status !== "playing") return reply({ ok: false, error: "NO_ACTIVE_MATCH" });
+    const player = room.players.find(p => p.id === socket.id);
+    if (!player || !allowedEmojis.has(emoji)) return reply({ ok: false, error: "INVALID_EMOJI" });
+    io.to(room.id).emit("chat:message", { kind: "emoji", name: player.name, userId: player.userId, text: emoji, at: Date.now() });
+    reply({ ok: true });
+  });
+
   socket.on("game:roll", (_data, reply = () => {}) => {
     const room = findRoom(socket);
     if (!room || room.status !== "playing") return reply({ ok: false, error: "NO_ACTIVE_MATCH" });
