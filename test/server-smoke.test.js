@@ -62,14 +62,16 @@ test("ranked lobby starts a four-player match and restores a disconnected player
     assert.deepEqual(duplicateQueue, { ok: false, error: "ALREADY_IN_MATCH" });
     duplicateSession.disconnect();
 
-    const wrongTurn = await new Promise(resolve => players[1].emit("game:roll", {}, resolve));
+    const firstTurnPlayer = players[states.findIndex(state => state.mySeat === 0)];
+    const otherTurnPlayer = players[states.findIndex(state => state.mySeat === 1)];
+    const wrongTurn = await new Promise(resolve => otherTurnPlayer.emit("game:roll", {}, resolve));
     assert.deepEqual(wrongTurn, { ok: false, error: "NOT_YOUR_TURN" });
-    const roll = await new Promise(resolve => players[0].emit("game:roll", {}, resolve));
+    const roll = await new Promise(resolve => firstTurnPlayer.emit("game:roll", {}, resolve));
     assert.equal(roll.ok, true);
     assert.ok(roll.die >= 1 && roll.die <= 6);
     if (!roll.noMoves) {
       assert.ok(Array.isArray(roll.legal) && roll.legal.length > 0);
-      const moved = await new Promise(resolve => players[0].emit("game:move", { piece: roll.legal[0] }, resolve));
+      const moved = await new Promise(resolve => firstTurnPlayer.emit("game:move", { piece: roll.legal[0] }, resolve));
       assert.equal(moved.ok, true);
     }
 
