@@ -1,6 +1,6 @@
 {
-  "appId": "com.footballteam.app",
-  "appName": "FOOTBALL TEAM",
+  "appId": "com.ludoarena.game",
+  "appName": "LUDO ARENA",
   "webDir": "public",
   "bundledWebRuntime": false,
   "server": { "androidScheme": "https" }

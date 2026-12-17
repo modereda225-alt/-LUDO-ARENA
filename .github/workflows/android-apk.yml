@@ -1,4 +1,4 @@
-name: Build FOOTBALL TEAM Android APK
+name: Build LUDO ARENA Android APK
 on:
   workflow_dispatch:
   push:
@@ -30,6 +30,6 @@ jobs:
           ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: FOOTBALL-TEAM-debug-APK
+          name: LUDO-ARENA-debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
