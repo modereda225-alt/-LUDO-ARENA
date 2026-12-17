@@ -81,6 +81,14 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;ba
 #gameStatus:empty{display:none}
 @media(max-width:380px){.wrap{padding:7px 8px}.logo{font-size:18px}.boardwrap{padding:5px;border-width:4px}.players{gap:4px}.player{font-size:10px}.hud-chip{font-size:10px;padding:6px 7px}}
 
+
+.social-panel{margin:12px 0 4px;padding:12px;border:1px solid #d7b66a88;border-radius:18px;background:linear-gradient(145deg,#0b3a30,#04231e);box-shadow:inset 0 1px #fff2}
+.social-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#f4dda0;font-size:13px}.social-head span{font-size:10px;color:#c5b990}
+.chat-messages{height:116px;overflow:auto;margin:9px 0;padding:7px;border-radius:11px;background:#021a16;border:1px solid #d5b36b44;display:flex;flex-direction:column;gap:6px}
+.chat-empty{margin:auto;color:#c4b995;font-size:12px}.chat-line{align-self:flex-start;max-width:90%;padding:6px 9px;border-radius:10px;background:#155344;color:#fff;font-size:12px;overflow-wrap:anywhere}.chat-line.mine{align-self:flex-end;background:#72501e;color:#fff5d9}.chat-line b{color:#ffe29a;margin-left:5px}
+.quick-reactions{display:flex;justify-content:center;gap:8px;margin:7px 0}.quick-reactions button{width:38px;height:34px;border:1px solid #d7b66a88;border-radius:11px;background:#082a23;font-size:19px}
+.chat-form{display:flex;gap:7px}.chat-form input{margin:0;min-width:0;flex:1;padding:10px;border-radius:10px;font-size:13px}.chat-form .btn{padding:9px 14px;font-size:13px}
+
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="logo">♛ LUDO ARENA</div><button class="btn alt" id="installApp" type="button">⬇ تثبيت</button></header>
@@ -96,7 +104,12 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;ba
 <div class="boardwrap"><svg id="board" viewBox="0 0 600 600" aria-label="لوحة لودو"></svg></div>
 <div class="controls"><div class="die" id="die">⚀</div><button class="btn" id="roll">🎲 ارمِ النرد</button></div>
 <div class="players" id="players"></div><div class="status" id="gameStatus">بدأت المباراة</div>
-<div class="game-footer"><button class="social-btn" type="button" aria-label="المايكروفون" onclick="alert('المايكروفون الصوتي سيتم تفعيله في مرحلة ربط المحادثة.')">🎙️</button><div class="chat-pill">الدردشة</div><button class="social-btn" type="button" aria-label="الرموز التعبيرية" onclick="alert('قائمة التعبيرات قيد التجهيز.')">😊</button></div>
+<section class="social-panel" aria-label="دردشة المباراة">
+<div class="social-head"><strong>💬 دردشة اللاعبين</strong><span id="chatHint">رسائلك تظهر للاعبين في نفس الغرفة</span></div>
+<div id="chatMessages" class="chat-messages" aria-live="polite"><div class="chat-empty">ابدأ التشجيع! 👑</div></div>
+<div class="quick-reactions" id="quickReactions"><button type="button" data-emoji="👏">👏</button><button type="button" data-emoji="🔥">🔥</button><button type="button" data-emoji="😂">😂</button><button type="button" data-emoji="❤️">❤️</button><button type="button" data-emoji="😎">😎</button></div>
+<form id="chatForm" class="chat-form"><input id="chatInput" maxlength="120" placeholder="اكتب رسالة قصيرة..." autocomplete="off"><button class="btn" type="submit">إرسال</button></form>
+</section>
 <div class="controls"><button class="btn alt hidden" id="again">العودة للردهة واللعب مجددًا</button></div></section>
 </main>
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
@@ -130,6 +143,20 @@ socket.on("ranked:matched",state=>{current=state;mySeat=Number.isInteger(state.m
 socket.on("game:state",state=>{current=state;render()});
 socket.on("match:finished",result=>{loadRanks();$("gameStatus").textContent="🏆 الفائز: "+result.winner+" — تم تحديث نقاط التصنيف."; $("again").classList.remove("hidden");});
 socket.on("match:abandoned",d=>{$("gameStatus").textContent=d.message; $("again").classList.remove("hidden");});
+
+socket.on("chat:message",message=>addChatMessage(message));
+socket.on("chat:error",data=>{$("gameStatus").textContent=data.message||"تعذر إرسال الرسالة.";});
+function addChatMessage(message){
+ const box=$("chatMessages");if(!box)return;
+ const empty=box.querySelector(".chat-empty");if(empty)empty.remove();
+ const line=document.createElement("div");line.className="chat-line"+(message.userId===guestId?" mine":"");
+ if(message.kind==="emoji"){line.textContent=(message.name||"لاعب")+" "+message.text;}
+ else{const name=document.createElement("b");name.textContent=(message.name||"لاعب")+":";const body=document.createElement("span");body.textContent=message.text;line.append(name,body);}
+ box.append(line);while(box.children.length>35)box.firstElementChild.remove();box.scrollTop=box.scrollHeight;
+}
+$("chatForm").addEventListener("submit",event=>{event.preventDefault();const text=$("chatInput").value.trim();if(!text)return;socket.emit("chat:send",{text},result=>{if(!result?.ok)$("gameStatus").textContent="تعذر إرسال الرسالة.";else $("chatInput").value="";});});
+$("quickReactions").addEventListener("click",event=>{const button=event.target.closest("button[data-emoji]");if(!button)return;socket.emit("chat:emoji",{emoji:button.dataset.emoji},()=>{});});
+
 $("again").onclick=()=>{current=null;mySeat=-1;queued=false;$("match").classList.add("hidden");$("lobby").classList.remove("hidden");$("again").classList.add("hidden");$("find").disabled=false;$("cancel").disabled=true;setStatus("جاهز للبحث عن مباراة جديدة.");loadRanks()};
 $("roll").onclick=()=>{if(!current||current.turn!==mySeat)return;if($("die").animate)$("die").animate([{transform:"rotate(0) scale(1)"},{transform:"rotate(180deg) scale(1.18)"},{transform:"rotate(360deg) scale(1)"}],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)"});if(navigator.vibrate)navigator.vibrate(25);socket.emit("game:roll",{},res=>{if(!res?.ok)$("gameStatus").textContent="لا يمكن رمي النرد الآن: "+(res?.error||"") ;else if(res.noMoves)$("gameStatus").textContent="لا توجد حركة متاحة؛ تم تمرير الدور."})};
 function render(){
