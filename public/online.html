@@ -37,19 +37,67 @@ body{background:radial-gradient(ellipse at 50% 0%,#344453 0%,#111923 48%,#070b10
 .player.active{outline:2px solid #f6d17e;box-shadow:0 0 22px #e7b64c55}
 .tag{background:#080e15a8;border-color:#d8b66a55;color:#f1d69b}
 @media(max-width:520px){.wrap{padding:9px}.boardwrap{padding:6px;border-width:2px}}
+
+:root{--gold:#e7c36f;--emerald:#073d32;--deep:#031d1a;--panel:#0b3029;--red:#c83242;--green:#15965c;--yellow:#d7a92e;--blue:#236bb4}
+html,body{min-height:100%;background:#031d1a}
+body{font-family:system-ui,"Tahoma",sans-serif;background:radial-gradient(ellipse at 50% 24%,#0d5948 0,#06372e 44%,#021b19 100%);background-attachment:fixed;color:#fff}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(#f5d98a 1px,transparent 1px);background-size:83px 83px}
+.wrap{position:relative;z-index:1;max-width:540px;min-height:100dvh;padding:10px 12px 24px}
+.top{padding:5px 3px 12px;gap:8px}
+.logo{font-size:22px;color:#f4d98c;text-shadow:0 2px 2px #56340d,0 0 18px #e7b64c88;letter-spacing:1.5px}
+.tag{background:#05251f;border:1px solid #d8b66a88;color:#f7e5b5;border-radius:20px}
+.btn{background:linear-gradient(145deg,#ffe9a4,#c68c2e);color:#3b2508;border:1px solid #fff0b6;border-radius:14px;box-shadow:0 4px 0 #80531c,0 8px 16px #0008,inset 0 1px #fff}
+.alt{background:linear-gradient(145deg,#175345,#082b25);color:#f6e6b7;border:1px solid #d7b66c88;box-shadow:0 4px 0 #031b17}
+.panel{background:linear-gradient(150deg,#0c483b,#06271f 80%);border:2px solid #b88b42;border-radius:22px;box-shadow:0 12px 28px #0009,inset 0 1px #ffe9a455}
+#lobby h1{color:#f5d98e;font-size:25px;text-shadow:0 2px 8px #000}
+#lobby .muted{color:#d8d0b5}
+#playerName,#roomCode{background:#03231e;border:1px solid #cda95f;color:#fff;border-radius:12px;text-align:center}
+#match{padding-top:3px}
+#match .bar{margin:4px 0 8px}
+#roomId,#turn{font-weight:900;padding:8px 12px;box-shadow:inset 0 1px #fff2}
+.boardwrap{width:100%;max-width:520px;aspect-ratio:1;margin:0 auto;padding:7px;border:5px solid transparent;border-image:linear-gradient(135deg,#fff0a8,#9a6828,#f8dc8a,#694319,#f2d07c) 1;border-radius:0;background:linear-gradient(145deg,#9a6a2d,#f5d88d 18%,#4d2d13 48%,#e4bd69 75%,#5b3819);box-shadow:0 12px 25px #000b,inset 0 2px 6px #fff8}
+#board{width:100%;height:100%;border:2px solid #f2d58b;border-radius:9px;background:#e7d7ae;filter:drop-shadow(0 4px 6px #0009)}
+#match .controls{justify-content:center;margin:10px auto;gap:12px}
+.die{width:62px;height:62px;border-radius:17px;color:#624313;border:3px solid #f4e5c1;background:radial-gradient(circle at 30% 20%,#fff,#e7dcc3 72%,#a89570);box-shadow:0 6px 0 #766344,0 10px 18px #0009;font-size:39px}
+#roll{min-width:150px;font-size:16px}
+.players{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.player{padding:8px 3px;border-radius:13px;background:linear-gradient(145deg,#155344,#08271f);border:1px solid #d8b66a88;color:#fff;box-shadow:inset 0 1px #fff2,0 4px 10px #0005;font-size:11px}
+.player b{font-size:12px}
+.player.active{outline:2px solid #ffe49a;box-shadow:0 0 18px #f2cf6b99}
+#gameStatus{color:#f4dfa5;background:#062a23;border:1px solid #c39a4d;border-radius:13px;padding:9px;margin:8px 0;min-height:0}
+#again{margin:8px auto}
+.leader{border-top:1px solid #d6b46a55}
+.rankrow{color:#f4e7c7}
+#lobby .controls{justify-content:center}
+#lobby .panel{padding:14px}
+#lobby .leader h3{color:#f5d98e}
+.lobby-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lobby-actions #find{grid-column:1/-1}
+.game-hud{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:2px 0 8px}
+.hud-chip{background:linear-gradient(145deg,#0b3a30,#04231e);border:1px solid #d7b66a;border-radius:18px;padding:7px 10px;color:#f4dda0;font-weight:900;font-size:12px;box-shadow:inset 0 1px #fff2}
+.game-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 0}
+.chat-pill{flex:1;text-align:center;border:1px solid #d5b36b;border-radius:25px;padding:9px;background:#062820;color:#f6e7bd;font-weight:800}
+.social-btn{width:46px;height:42px;border-radius:13px;border:1px solid #f6d88a;background:linear-gradient(145deg,#ffdf82,#b77a21);color:#452a07;font-size:20px;box-shadow:0 4px 0 #754a17}
+#gameStatus:empty{display:none}
+@media(max-width:380px){.wrap{padding:7px 8px}.logo{font-size:18px}.boardwrap{padding:5px;border-width:4px}.players{gap:4px}.player{font-size:10px}.hud-chip{font-size:10px;padding:6px 7px}}
+
 </style></head>
 <body><main class="wrap">
-<header class="top"><button class="btn alt" id="installApp" type="button">⬇ تثبيت اللعبة</button><div class="logo">♛ LUDO ARENA</div><div class="tag">RANKED • ONLINE • 4 PLAYERS</div></header>
+<header class="top"><div class="logo">♛ LUDO ARENA</div><button class="btn alt" id="installApp" type="button">⬇ تثبيت</button></header>
 <section id="lobby" class="panel"><h1>التصنيف العالمي 🎖️</h1><p class="muted">ادخل باسمك وابحث عن مباراة. السيرفر يختار النرد ويتحقق من الحركات والنتيجة.</p>
 <input id="playerName" maxlength="18" placeholder="اكتب اسم اللاعب" value="لاعب جديد">
-<div class="controls"><button class="btn" id="find">ابحث عن مباراة</button><button class="btn alt" id="cancel" disabled>إلغاء البحث</button><button class="btn alt" id="home">العودة للعبة المحلية</button></div>
+<div class="lobby-actions"><button class="btn" id="find">ابحث عن مباراة</button><button class="btn alt" id="cancel" disabled>إلغاء البحث</button><button class="btn alt" id="home">العودة للرئيسية</button></div>
 <div class="panel" style="margin-top:12px"><h3 style="text-align:center;color:var(--gold)">🔐 غرفة خاصة للأصدقاء</h3><div class="controls"><button class="btn" id="createRoom">إنشاء غرفة</button></div><input id="roomCode" maxlength="6" placeholder="اكتب كود الغرفة"><div class="controls"><button class="btn alt" id="joinRoom">انضمام بالكود</button></div><div class="status" id="roomStatus">أنشئ غرفة وشارك الكود مع أصحابك.</div></div>
 <div class="status" id="status">جاري الاتصال بالسيرفر...</div>
 <div class="leader"><h3>🏆 أفضل اللاعبين</h3><div id="leaderboard" class="muted">تحميل الترتيب...</div></div></section>
-<section id="match" class="hidden"><div class="bar"><div class="tag" id="roomId">مباراة مصنفة</div><div class="tag" id="turn">بانتظار اللاعبين</div></div>
+<section id="match" class="hidden">
+<div class="game-hud"><div class="hud-chip">💎 0</div><div class="hud-chip" id="roomId">رقم الغرفة</div><div class="hud-chip">🪙 950</div></div>
+<div class="bar"><div class="tag" id="turn">بانتظار اللاعبين</div><span class="tag">🏆 التصنيف العالمي</span></div>
 <div class="boardwrap"><svg id="board" viewBox="0 0 600 600" aria-label="لوحة لودو"></svg></div>
-<div class="controls"><div class="die" id="die">⚀</div><button class="btn" id="roll">ارمِ النرد</button></div>
-<div class="players" id="players"></div><div class="status" id="gameStatus">بدأت المباراة</div><div class="controls"><button class="btn alt hidden" id="again">العودة للردهة واللعب مجددًا</button></div></section>
+<div class="controls"><div class="die" id="die">⚀</div><button class="btn" id="roll">🎲 ارمِ النرد</button></div>
+<div class="players" id="players"></div><div class="status" id="gameStatus">بدأت المباراة</div>
+<div class="game-footer"><button class="social-btn" type="button" aria-label="المايكروفون" onclick="alert('المايكروفون الصوتي سيتم تفعيله في مرحلة ربط المحادثة.')">🎙️</button><div class="chat-pill">الدردشة</div><button class="social-btn" type="button" aria-label="الرموز التعبيرية" onclick="alert('قائمة التعبيرات قيد التجهيز.')">😊</button></div>
+<div class="controls"><button class="btn alt hidden" id="again">العودة للردهة واللعب مجددًا</button></div></section>
 </main>
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
 <script>
@@ -71,7 +119,7 @@ function loadRanks(){fetch("/api/leaderboard").then(r=>r.json()).then(data=>{$("
 socket.on("connect",()=>setStatus("متصل بالسيرفر. جاهز للبحث عن مباراة."));socket.on("disconnect",()=>{setStatus("انقطع الاتصال. نحاول إعادتك للمباراة لمدة دقيقة...");if(!$("match").classList.contains("hidden"))$("gameStatus").textContent="الاتصال انقطع؛ لا تغلق اللعبة. نحاول إعادتك للمباراة.";});
 socket.on("match:reconnected",d=>{$("gameStatus").textContent=d.message;});
 socket.on("player:disconnected",d=>{$("gameStatus").textContent="انقطع اتصال "+d.name+"؛ أمامه "+d.graceSeconds+" ثانية للعودة.";});
-$("home").onclick=()=>location.href="/";
+$("home").onclick=()=>location.href="./";
 $("find").onclick=()=>{const name=$("playerName").value.trim()||"لاعب";$("find").disabled=true;$("cancel").disabled=false;setStatus("جاري البحث عن ثلاثة لاعبين...");socket.emit("ranked:queue",{name,userId:guestId},res=>{if(!res?.ok){$("find").disabled=false;$("cancel").disabled=true;setStatus("تعذر الانضمام: "+(res?.error||"خطأ"));}});queued=true};
 $("cancel").onclick=()=>{socket.emit("ranked:cancel",{},()=>{});queued=false;$("find").disabled=false;$("cancel").disabled=true;setStatus("تم إلغاء البحث.")};
 socket.on("ranked:queue-count",d=>{if(queued&&$("match").classList.contains("hidden"))setStatus("في انتظار لاعبين... عدد المنتظرين: "+d.count)});
